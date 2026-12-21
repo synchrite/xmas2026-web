@@ -12,18 +12,23 @@
   let touchOn = touch;
 
   /* ---- cross-origin isolation (shared memory needs it): sw.js adds the headers ---- */
+  const cannot = (why) => {
+    startMsg.innerHTML = "This browser cannot run it here (" + why + ").<br>Open the page in Safari, Chrome or Firefox itself &mdash; not inside another app.";
+    startMsg.style.fontSize = "14px";
+  };
   if (!self.crossOriginIsolated) {
-    if ("serviceWorker" in navigator && !sessionStorage.getItem("xmas-sw-tried")) {
-      sessionStorage.setItem("xmas-sw-tried", "1");
-      navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => location.reload());
-      startMsg.textContent = "getting readyâ€¦";
-      return;
-    }
-    startMsg.textContent = "This browser cannot run it (no shared memory). Try an up-to-date Chrome, Safari or Firefox.";
+    const tries = +(sessionStorage.getItem("xmas-sw-tries") || 0);
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) { cannot("no service workers"); return; }
+    if (tries >= 2) { sessionStorage.removeItem("xmas-sw-tries"); cannot("no shared memory"); return; }
+    startMsg.textContent = "getting ready…";
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+      sessionStorage.setItem("xmas-sw-tries", tries + 1);
+      location.reload();
+    }).catch((e) => { console.warn(e); cannot("service workers are switched off"); });
     return;
   }
-  sessionStorage.removeItem("xmas-sw-tried");
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");    // keep it fresh
+  sessionStorage.removeItem("xmas-sw-tries");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});    // keep it fresh
 
   /* ---- load everything before the tap, so the tap starts at once ---- */
   const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG"];
