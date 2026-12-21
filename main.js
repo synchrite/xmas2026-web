@@ -1,0 +1,413 @@
+/* XMAS 2026 for the web: the page.  It loads the program and its data, starts it in a worker on
+   the first tap (that tap is also what lets the browser make sound), draws the program's screen
+   from its shared memory, and turns keys, the mouse, taps and the on-screen buttons into what the
+   program reads under DOS: a key queue, a table of held keys, and a mouse. */
+"use strict";
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const app = $("app"), stage = $("stage"), canvas = $("screen"), ctx2d = canvas.getContext("2d", { alpha: false });
+  const startBtn = $("start"), startMsg = $("startmsg"), pad = $("pad"), tools = $("tools");
+  const q = new URLSearchParams(location.search);
+  const touch = q.get("touch") === "1" || (q.get("touch") !== "0" && (matchMedia("(pointer: coarse)").matches || "ontouchstart" in window));
+  let touchOn = touch;
+
+  /* ---- cross-origin isolation (shared memory needs it): sw.js adds the headers ---- */
+  if (!self.crossOriginIsolated) {
+    if ("serviceWorker" in navigator && !sessionStorage.getItem("xmas-sw-tried")) {
+      sessionStorage.setItem("xmas-sw-tried", "1");
+      navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => location.reload());
+      startMsg.textContent = "getting ready…";
+      return;
+    }
+    startMsg.textContent = "This browser cannot run it (no shared memory). Try an up-to-date Chrome, Safari or Firefox.";
+    return;
+  }
+  sessionStorage.removeItem("xmas-sw-tried");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");    // keep it fresh
+
+  /* ---- load everything before the tap, so the tap starts at once ---- */
+  const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG"];
+  let wasmModule = null, data = {}, talkIndex = null, loadErr = null;
+  const loading = (async () => {
+    const v = "?v=" + (await fetch("data/BUILD.TXT", { cache: "no-store" }).then((r) => r.text()).catch(() => "0"));
+    $("build").textContent = v.slice(3);
+    const got = await Promise.all([
+      WebAssembly.compileStreaming(fetch("xmas.wasm" + v)).catch(async () => WebAssembly.compile(await (await fetch("xmas.wasm" + v)).arrayBuffer())),
+      ...FILES.map((n) => fetch("data/" + n + v).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })),
+      fetch("data/TALK.IDX" + v).then((r) => (r.ok ? r.text() : "")).catch(() => ""),
+    ]);
+    wasmModule = got[0];
+    FILES.forEach((n, i) => (data[n] = got[i + 1]));
+    const cfg = localStorage.getItem("xmas-cfg");
+    if (cfg) data["XMAS.CFG"] = new TextEncoder().encode(cfg).buffer;
+    const idx = got[got.length - 1];
+    if (idx) talkIndex = idx.split(/\r?\n/).filter(Boolean).map((l) => { const p = l.split("\t"); return [p[2], +p[0], +p[1]]; });
+    $("build").textContent += talkIndex ? "" : " (no voice recordings)";
+  })().then(() => { startBtn.disabled = false; startMsg.textContent = touch ? "TAP TO START" : "CLICK TO START"; },
+    (e) => { loadErr = e; startMsg.textContent = "Could not load: " + e.message; });
+
+  /* ---- shared memory and the program's WebShared block (web/web_plat.c) ---- */
+  let memory, i32, u8, sp = 0, worker, audio, started = false;
+  const S = { screen: 0, w: 1, h: 2, serial: 3, mode: 4, pal: 5, mx: 6, my: 7, buttons: 8, press0: 9, press1: 10, rel0: 11, rel1: 12,
+              kqHead: 13, kqTail: 14, kq: 15, keys: 16, ring: 17, ringW: 18, ringR: 19, ringFrames: 20, rate: 21, wake: 22, quit: 23, ui: 24, fmWrites: 25, busy: 26 };
+  const sh = (k) => Atomics.load(i32, sp / 4 + S[k]);
+  const shSet = (k, v) => Atomics.store(i32, sp / 4 + S[k], v);
+  const wake = () => { if (sp) { Atomics.add(i32, sp / 4 + S.wake, 1); Atomics.notify(i32, sp / 4 + S.wake); } };
+
+  startBtn.addEventListener("click", start);
+  async function start() {
+    if (started || !wasmModule) return;
+    started = true;
+    startBtn.hidden = true;
+    // sound: made and woken by this tap, which is the only thing phones accept
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+      audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+      audio.resume();
+    } catch (e) { audio = null; }
+    const worklet = audio && audio.audioWorklet ? audio.audioWorklet.addModule("audio.js?v=1") : Promise.reject();
+    memory = new WebAssembly.Memory({ initial: 1024, maximum: 4096, shared: true });
+    i32 = new Int32Array(memory.buffer); u8 = new Uint8Array(memory.buffer);
+    worker = new Worker("worker.js?v=1");
+    worker.onmessage = onWorker;
+    const args = new URLSearchParams(location.search).getAll("arg");
+    worker.postMessage({ type: "start", module: wasmModule, memory, files: data, talkIndex, talkUrl: "data/TALK.BIN", args });
+    worklet.then(() => {
+      const node = new AudioWorkletNode(audio, "xmas-card", { numberOfInputs: 0, outputChannelCount: [2] });
+      node.connect(audio.destination);
+      const send = () => node.port.postMessage({ memory, ring: sh("ring"), frames: sh("ringFrames"), rate: sh("rate") || 22050,
+                                                 wIdx: sp / 4 + S.ringW, rIdx: sp / 4 + S.ringR });
+      if (sp) send(); else audioWaiting = send;
+    }).catch(() => console.warn("no audio"));
+    pad.hidden = !touchOn; tools.hidden = !touchOn;
+    fit();
+    requestAnimationFrame(draw);
+  }
+  let audioWaiting = null;
+
+  window.__xmas = { sh: (k) => (sp ? sh(k) : null), audio: () => audio, key: tap, mem: () => memory };
+  function onWorker(ev) {
+    const m = ev.data;
+    if (m.type === "ready") { sp = m.shared; if (audioWaiting) { audioWaiting(); audioWaiting = null; } }
+    else if (m.type === "file") onFile(m.name, m.data);
+    else if (m.type === "event") { if (m.kind === 1) goodbye(); else if (m.kind === 2) location.reload(); }
+    else if (m.type === "exit") goodbye();
+    else if (m.type === "crash") notice("Something went wrong inside the program:<br><small>" + escapeHtml(m.message.split("\n")[0]) + "</small>", true);
+    else if (m.type === "log") { if (/^XMAS 2026|error|fatal/i.test(m.line)) console.log(m.line); }
+  }
+  function escapeHtml(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+  function notice(html, restart) {
+    const n = $("notice");
+    n.innerHTML = html + (restart ? '<br><button id="again">Start again</button>' : "");
+    n.hidden = false;
+    if (restart) $("again").onclick = () => location.reload();
+  }
+  function goodbye() { if (audio) audio.suspend(); notice("<b>MERRY CHRISTMAS 2026</b><br>Thank you for visiting.", true); }
+
+  /* ---- the screen ---- */
+  let lastSerial = -1, img = null, lut = new Uint32Array(256), lastW = 0, lastH = 0;
+  function draw() {
+    requestAnimationFrame(draw);
+    if (!sp) return;
+    const serial = sh("serial"), mode = sh("mode");
+    if (serial === lastSerial && mode !== 1) return;     // the intro's half-size picture changes without telling
+    lastSerial = serial;
+    const w = sh("w"), h = sh("h"), scr = sh("screen"), pal = sh("pal");
+    if (w !== lastW || h !== lastH) {
+      canvas.width = lastW = w; canvas.height = lastH = h;
+      img = ctx2d.createImageData(w, h); fit();
+    }
+    if (u8.buffer !== memory.buffer) u8 = new Uint8Array(memory.buffer);
+    for (let i = 0; i < 256; i++) lut[i] = 0xFF000000 | (u8[pal + i * 3 + 2] << 16) | (u8[pal + i * 3 + 1] << 8) | u8[pal + i * 3];
+    const d = new Uint32Array(img.data.buffer), n = w * h;
+    for (let i = 0; i < n; i++) d[i] = lut[u8[scr + i]];
+    ctx2d.putImageData(img, 0, 0);
+    uiState(sh("ui"));
+  }
+
+  /* ---- layout: the picture as large as fits at 4:3, the controls round it ---- */
+  let landscape = false, lastUi = -1;
+  function fit() {
+    const W = app.clientWidth, H = app.clientHeight;
+    const portrait = H > W;
+    let sw, sh_, sx, sy;
+    const usePad = touchOn && !pad.hidden;
+    landscape = usePad && !portrait;
+    if (!usePad) {
+      sw = Math.min(W, H * 4 / 3); sh_ = sw * 3 / 4; sx = (W - sw) / 2; sy = (H - sh_) / 2;
+    } else if (portrait) {
+      sw = W; sh_ = sw * 3 / 4;
+      if (sh_ > H * 0.58) { sh_ = H * 0.58; sw = sh_ * 4 / 3; }
+      sx = (W - sw) / 2; sy = 0;
+    } else {
+      sh_ = H; sw = sh_ * 4 / 3;
+      if (W - sw < 2 * 150) { sw = W - 2 * 150; sh_ = sw * 3 / 4; }
+      sx = (W - sw) / 2; sy = (H - sh_) / 2;
+    }
+    Object.assign(stage.style, { left: sx + "px", top: sy + "px", width: sw + "px", height: sh_ + "px" });
+    canvas.classList.toggle("sharp", sw >= canvas.width * 1.4);
+    const dp = $("dpad"), act = $("act"), cx = $("ctx"), cx2 = $("ctx2");
+    if (usePad && portrait) {
+      const top = sy + sh_ + 8;
+      Object.assign(cx.style, { left: "8px", right: "8px", top: top + "px", width: "", maxHeight: Math.max(0, H - top - 172) + "px", justifyContent: "center" });
+      cx2.style.display = "none";
+      Object.assign(dp.style, { left: "14px", bottom: "14px" });
+      Object.assign(act.style, { right: "12px", bottom: "12px", width: "180px" });
+    } else if (usePad) {
+      const side = sx - 8;
+      Object.assign(cx.style, { left: "4px", right: "", top: "6px", width: side + "px", maxHeight: (H - 12) + "px", justifyContent: "flex-start" });
+      Object.assign(cx2.style, { display: "", right: "4px", left: "", top: "6px", width: side + "px", maxHeight: (H - 12) + "px", justifyContent: "flex-end" });
+      Object.assign(dp.style, { left: Math.max(2, (sx - 156) / 2) + "px", bottom: "10px" });
+      Object.assign(act.style, { right: "6px", bottom: "10px", width: side + "px" });
+    }
+    lastUi = -1;
+  }
+  addEventListener("resize", fit);
+  addEventListener("orientationchange", () => setTimeout(fit, 200));
+  fit();
+
+  /* ---- keys ---- */
+  // DOS scan codes (set 1) and what getkey() returns for each key
+  const SCAN = { Escape: 1, Digit1: 2, Digit2: 3, Digit3: 4, Digit4: 5, Digit5: 6, Digit6: 7, Digit7: 8, Digit8: 9, Digit9: 10, Digit0: 11,
+    Minus: 12, Equal: 13, Backspace: 14, Tab: 15, KeyQ: 16, KeyW: 17, KeyE: 18, KeyR: 19, KeyT: 20, KeyY: 21, KeyU: 22, KeyI: 23, KeyO: 24, KeyP: 25,
+    BracketLeft: 26, BracketRight: 27, Enter: 28, NumpadEnter: 28, ControlLeft: 29, ControlRight: 29, KeyA: 30, KeyS: 31, KeyD: 32, KeyF: 33, KeyG: 34,
+    KeyH: 35, KeyJ: 36, KeyK: 37, KeyL: 38, Semicolon: 39, Quote: 40, Backquote: 41, ShiftLeft: 42, Backslash: 43, KeyZ: 44, KeyX: 45, KeyC: 46,
+    KeyV: 47, KeyB: 48, KeyN: 49, KeyM: 50, Comma: 51, Period: 52, Slash: 53, ShiftRight: 54, NumpadMultiply: 55, AltLeft: 56, AltRight: 56,
+    Space: 57, CapsLock: 58, F1: 59, F2: 60, F3: 61, F4: 62, F5: 63, F6: 64, F7: 65, F8: 66, F9: 67, F10: 68, Home: 71, ArrowUp: 72, PageUp: 73,
+    NumpadSubtract: 74, ArrowLeft: 75, Numpad5: 76, ArrowRight: 77, NumpadAdd: 78, End: 79, ArrowDown: 80, PageDown: 81, Insert: 82, Delete: 83, F11: 87, F12: 88 };
+  const EXT = { F1: 1, F2: 1, F3: 1, F4: 1, F5: 1, F6: 1, F7: 1, F8: 1, F9: 1, F10: 1, Home: 1, ArrowUp: 1, PageUp: 1, ArrowLeft: 1, ArrowRight: 1, End: 1,
+    ArrowDown: 1, PageDown: 1, Insert: 1, Delete: 1 };
+  function codeFor(code, key, ctrl) {
+    if (code === "F11") return 0x185;
+    if (code === "F12") return 0x186;
+    if (EXT[code]) return 0x100 + SCAN[code];
+    if (code === "Enter" || code === "NumpadEnter") return 13;
+    if (code === "Escape") return 27;
+    if (code === "Backspace") return 8;
+    if (code === "Tab") return 9;
+    if (key && key.length === 1) {
+      const c = key.charCodeAt(0);
+      if (ctrl && /[a-z]/i.test(key)) return c & 31;
+      return c < 256 ? c : 0;
+    }
+    return 0;
+  }
+  function pushKey(c) {
+    if (!sp || !c) return;
+    const head = sh("kqHead"), tail = sh("kqTail");
+    if (head - tail >= 63) return;
+    i32[sh("kq") / 4 + (head & 63)] = c;
+    shSet("kqHead", head + 1);
+  }
+  function keyState(scan, down) { if (sp && scan) { u8[sh("keys") + scan] = down ? 1 : 0; } }
+  function keyDown(code, key, ctrl) { keyState(SCAN[code], 1); pushKey(codeFor(code, key, ctrl)); wake(); }
+  function keyUp(code) { keyState(SCAN[code], 0); }
+
+  const GRAB = /^(Arrow|Space|Tab|Backspace|F\d|Enter|Escape|Home|End|Page|Quote|Slash)/;
+  addEventListener("keydown", (e) => {
+    if (!started) { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); start(); } return; }
+    if (e.target === $("typein")) return;
+    if (e.metaKey) return;
+    if (GRAB.test(e.code) || (e.ctrlKey && /Key[A-Z]/.test(e.code) && !/Key[CVX]/.test(e.code))) e.preventDefault();
+    if (e.repeat && !EXT[e.code] && e.code !== "Backspace") { return; }
+    keyDown(e.code, e.key, e.ctrlKey);
+    if (audio && audio.state !== "running") audio.resume();
+  });
+  addEventListener("keyup", (e) => { if (started && e.target !== $("typein")) keyUp(e.code); });
+  addEventListener("blur", () => { if (sp) for (let i = 0; i < 128; i++) u8[sh("keys") + i] = 0; });
+
+  /* ---- the phone's own keyboard, for typing on the Dandy PC ---- */
+  const typein = $("typein");
+  typein.addEventListener("input", (e) => {
+    const t = e.inputType || "";
+    if (t.startsWith("delete")) tap("Backspace");
+    else if (t === "insertLineBreak") tap("Enter");
+    else if (e.data) for (const ch of e.data) { const up = ch.toUpperCase(); const code = /[A-Z]/.test(up) ? "Key" + up : /\d/.test(ch) ? "Digit" + ch : ch === " " ? "Space" : ""; keyState(SCAN[code], 0); pushKey(ch.charCodeAt(0) < 256 ? ch.charCodeAt(0) : 63); wake(); }
+    typein.value = "";
+  });
+  typein.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); tap("Enter"); }
+    else if (e.key === "Backspace" && !typein.value) { e.preventDefault(); tap("Backspace"); }
+    else if (e.key === "Escape" || EXT[e.code]) { e.preventDefault(); tap(e.code); }
+  });
+  $("kbd").addEventListener("click", () => { if (document.activeElement === typein) typein.blur(); else { typein.value = ""; typein.focus(); } });
+  function tap(code, key) { keyDown(code, key || keyChar(code)); setTimeout(() => keyUp(code), 90); }
+  function keyChar(code) { return code.startsWith("Key") ? code.slice(3).toLowerCase() : code.startsWith("Digit") ? code.slice(5) : code === "Space" ? " " : ""; }
+
+  /* ---- the mouse, and taps as the mouse ---- */
+  function toScreen(e) {
+    const r = canvas.getBoundingClientRect();
+    return [Math.max(0, Math.min(799, Math.floor((e.clientX - r.left) / r.width * 800))), Math.max(0, Math.min(599, Math.floor((e.clientY - r.top) / r.height * 600)))];
+  }
+  let held = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!sp) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (audio && audio.state !== "running") audio.resume();
+    const [x, y] = toScreen(e);
+    shSet("mx", x); shSet("my", y);                         // a finger arrives where it lands, then presses
+    const b = e.button === 2 ? 1 : 0;
+    held |= 1 << b; shSet("buttons", held);
+    Atomics.add(i32, sp / 4 + (b ? S.press1 : S.press0), 1);
+    wake();
+  });
+  canvas.addEventListener("pointermove", (e) => { if (!sp) return; const [x, y] = toScreen(e); shSet("mx", x); shSet("my", y); });
+  const release = (e) => {
+    if (!sp) return;
+    const b = e.button === 2 ? 1 : 0;
+    if (!(held & (1 << b))) return;
+    held &= ~(1 << b); shSet("buttons", held);
+    Atomics.add(i32, sp / 4 + (b ? S.rel1 : S.rel0), 1);
+    wake();
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  /* ---- the on-screen controls, by what is on screen (WebShared.ui) ---- */
+  // a button is [label, key code, extra]: hold buttons press while touched, the rest tap
+  const K = (l, c, x) => ({ l, c, x: x || "" });
+  const TITLE = [K("ENTER<small>go in</small>", "Enter", "go"), K("F<small>fire</small>", "KeyF"), K("G<small>aim</small>", "KeyG"), K("R<small>rescue</small>", "KeyR"),
+    K("D<small>car race</small>", "KeyD"), K("B<small>boat race</small>", "KeyB"), K("M<small>music</small>", "KeyM"), K("S<small>saver</small>", "KeyS"),
+    K("O<small>keys</small>", "KeyO"), K("C<small>tree</small>", "KeyC"), K("A<small>aurora</small>", "KeyA"), K("X<small>no fireworks</small>", "KeyX"), K("T<small>text</small>", "KeyT")];
+  function layoutFor(ui) {
+    if (ui & 0x100) {
+      if (ui & 2) return { dpad: 1, act: [K("FIRE", "Space"), K("MORTAR", "KeyZ")], ctx: [K("R<small>stop rescue</small>", "KeyR"), K("ENTER<small>go in</small>", "Enter", "go")] };
+      if (ui & 32) return { dpad: 1, act: [K("GO", "Space", "wide")], ctx: [K("B<small>quit</small>", "KeyB")] };
+      if (ui & 4) return (ui & 0x400) ? { dpad: 1, act: [K("TURBO", "Space"), K("ROLL", "KeyZ")], ctx: [K("B<small>quit boat race</small>", "KeyB")] }
+                                      : { dpad: 1, act: [], ctx: [K("D<small>quit car race</small>", "KeyD")] };
+      if (ui & 8) return { dpad: 1, act: [K("COOKIE", "Space")], ctx: [K("K<small>stop</small>", "KeyK"), K("ENTER<small>go in</small>", "Enter", "go")] };
+      if (ui & 16) return { dpad: 0, act: [K("FIRE", "Space")], ctx: [K("G<small>stop aiming</small>", "KeyG"), K("F", "KeyF"), K("ENTER<small>go in</small>", "Enter", "go")], note: "tap the sky to send a rocket" };
+      const c = TITLE.slice();
+      if (ui & 64) c.splice(1, 0, K("K<small>play as Katmai!</small>", "KeyK", "on"));
+      return { dpad: 0, act: [], ctx: c };
+    }
+    if (ui & 0x200) {
+      if (ui & 32) return { dpad: 1, act: [K("ESC", "Escape")], ctx: [K("PgUp", "PageUp"), K("PgDn", "PageDown")] };
+      if (ui & 1) return { dpad: 1, act: [K("OK", "Enter"), K("ESC", "Escape")], ctx: [] };
+      if (ui & 4) return { dpad: 1, act: [K("Z", "KeyZ"), K("X", "KeyX"), K("START", "Enter"), K("ESC", "Escape")], ctx: [] };
+      if (ui & 2) return { dpad: 1, act: [K("ENTER", "Enter"), K("ESC", "Escape")], ctx: [K("&#9000; type", "@kbd"), K("Space", "Space"), K("Bksp", "Backspace"), K("Tab", "Tab"),
+        K("F1", "F1"), K("F2<small>print</small>", "F2"), K("F3", "F3"), K("F4", "F4"), K("PgUp", "PageUp"), K("PgDn", "PageDown"), K("S<small>read aloud</small>", "KeyS"),
+        K("I<small>import</small>", "KeyI"), K("A<small>floppy</small>", "KeyA")] };
+      const c = [K("ESC<small>menu</small>", "Escape"), K("C<small>Dandy PC</small>", "KeyC"), K("D<small>stereo</small>", "KeyD"), K("T<small>tapes</small>", "KeyT")];
+      return { dpad: 0, act: [], ctx: c };
+    }
+    return { dpad: 0, act: [], ctx: [] };
+  }
+  function uiState(ui) {
+    if (ui === lastUi) return;
+    lastUi = ui;
+    const L = layoutFor(ui);
+    $("dpad").style.display = L.dpad ? "" : "none";
+    fill($("act"), L.act, true);
+    // in landscape the keys go half to each side of the picture; the d-pad and the action
+    // buttons sit under them
+    const tl = ["kbd", "allkeys", "full"].map($).filter((b) => b.style.display !== "none");
+    if (landscape) {
+      const H = app.clientHeight;
+      $("ctx").style.maxHeight = (L.dpad ? H - 180 : H - 12) + "px";
+      $("ctx2").style.maxHeight = (L.act.length ? H - 90 - 74 * Math.ceil(L.act.length / 2) : H - 12) + "px";
+      const half = Math.ceil((L.ctx.length + tl.length) / 2);
+      fill($("ctx"), L.ctx.slice(0, half), false);
+      fill($("ctx2"), L.ctx.slice(half), false);
+      for (const b of tl) (($("ctx").children.length < half) ? $("ctx") : $("ctx2")).appendChild(b);
+    } else {
+      fill($("ctx"), L.ctx, false); fill($("ctx2"), [], false);
+      for (const b of tl) $("ctx").appendChild(b);
+    }
+  }
+  function fill(el, list, hold) {
+    el.innerHTML = "";
+    for (const k of list) {
+      const b = document.createElement("button");
+      b.innerHTML = k.l;
+      if (k.x) b.classList.add(...k.x.split(" "));
+      if (k.c === "@kbd") b.addEventListener("click", () => $("kbd").click());
+      else if (hold) holdButton(b, k.c); else tapButton(b, k.c);
+      el.appendChild(b);
+    }
+  }
+  function holdButton(b, code) {
+    let id = null;
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); id = e.pointerId; try { b.setPointerCapture(id); } catch (err) {} b.classList.add("held"); keyDown(code, keyChar(code)); });
+    const up = () => { if (id === null) return; id = null; b.classList.remove("held"); keyUp(code); };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+  }
+  function tapButton(b, code) {
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.classList.add("held"); keyDown(code, keyChar(code)); });
+    const up = () => { if (!b.classList.contains("held")) return; b.classList.remove("held"); keyUp(code); };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
+  }
+  document.querySelectorAll("#dpad button").forEach((b) => holdButton(b, b.dataset.hold));
+
+  // every key, for anything the buttons above do not offer
+  const SHEET = "Escape F1 F2 F3 F4 F5 F10 Tab Backspace Enter Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Space KeyZ KeyX KeyC KeyV KeyB KeyN KeyM ControlLeft PageUp PageDown".split(" ");
+  const sheet = $("keysheet");
+  for (const c of SHEET) {
+    const b = document.createElement("button");
+    b.textContent = c.replace(/^Key|^Digit/, "").replace("Escape", "Esc").replace("Backspace", "Bksp").replace("ControlLeft", "Ctrl").replace("PageUp", "PgUp").replace("PageDown", "PgDn");
+    if (c === "Space" || c === "Enter") b.classList.add("x2");
+    if (c === "ControlLeft") holdButton(b, c); else tapButton(b, c);
+    sheet.appendChild(b);
+  }
+  const close = document.createElement("button"); close.textContent = "close"; close.className = "x2"; close.onclick = () => (sheet.hidden = true); sheet.appendChild(close);
+  $("allkeys").addEventListener("click", () => (sheet.hidden = !sheet.hidden));
+  $("full").addEventListener("click", () => {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(() => { try { screen.orientation.lock("landscape"); } catch (e) {} }).catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  });
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("full").style.display = "none";
+  if (!touch) { $("kbd").style.display = "none"; }
+  $("fullbtn").addEventListener("click", () => { const el = $("app"); (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); });
+  $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn; tools.hidden = !touchOn; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
+  document.addEventListener("visibilitychange", () => { if (audio && !document.hidden && audio.state !== "running") audio.resume(); });
+
+  /* ---- files the program writes: the letter (print it), a screenshot (save it), its settings ---- */
+  let lastLetter = null;
+  function onFile(name, bytes) {
+    if (name === "XMAS.CFG") { try { localStorage.setItem("xmas-cfg", new TextDecoder().decode(bytes)); } catch (e) {} }
+    else if (name === "LETTER.BMP") { lastLetter = bytes; $("printbtn").disabled = false; printLetter(bytes); }
+    else if (/^XMAS\d{4}\.BMP$/.test(name)) { const c = bmpToCanvas(bytes, false); if (c) c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name.replace(".BMP", ".png"); a.click(); }); }
+  }
+  $("printbtn").onclick = () => { if (lastLetter) printLetter(lastLetter); };
+  function bmpToCanvas(b, paperWhite) {
+    const u32 = (o) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+    const off = u32(10), w = u32(18), h = u32(22), pal = 14 + u32(14);
+    if (b[0] !== 0x42 || b[1] !== 0x4D || !w || !h) return null;
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const im = c.getContext("2d").createImageData(w, h), d = im.data, row = (w + 3) & ~3;
+    let paper = -1;
+    if (paperWhite) {   // the paper is whichever colour covers most of the page: it prints as white, not cream
+      const count = new Uint32Array(256);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) count[b[off + y * row + x]]++;
+      paper = 0; for (let i = 1; i < 256; i++) if (count[i] > count[paper]) paper = i;
+    }
+    for (let y = 0; y < h; y++) {
+      const src = off + (h - 1 - y) * row, dst = y * w * 4;
+      for (let x = 0; x < w; x++) {
+        const ix = b[src + x], p = pal + ix * 4, q = dst + x * 4;
+        if (ix === paper) { d[q] = d[q + 1] = d[q + 2] = 255; d[q + 3] = 255; continue; }
+        d[q] = b[p + 2]; d[q + 1] = b[p + 1]; d[q + 2] = b[p]; d[q + 3] = 255;
+      }
+    }
+    c.getContext("2d").putImageData(im, 0, 0);
+    return c;
+  }
+  function printLetter(bytes) {
+    const c = bmpToCanvas(bytes, true);
+    if (!c) return;
+    const f = $("printframe"), doc = f.contentWindow.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Christmas letter</title><style>' +
+      "@page { size: letter portrait; margin: 0.25in; } html, body { margin: 0; background: #fff; }" +
+      "body { display: flex; justify-content: center; } img { width: 8in; max-height: 10.5in; object-fit: contain; image-rendering: pixelated; }" +
+      '</style></head><body><img src="' + c.toDataURL("image/png") + '"></body></html>');
+    doc.close();
+    window.__xmasPrinted = (window.__xmasPrinted || 0) + 1;
+    if (q.get("noprint") === "1") return;                 // for testing: the page is made, the dialog is not opened
+    setTimeout(() => { try { f.contentWindow.print(); } catch (e) {} window.focus(); }, 250);
+  }
+})();

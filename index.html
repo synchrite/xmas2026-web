@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>XMAS 2026</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="screen" width="800" height="600"></canvas>
+    <button id="start" disabled><b>XMAS 2026</b><span id="startmsg">loading&hellip;</span><small>turn your sound up</small></button>
+    <div id="notice" hidden></div>
+  </div>
+  <div id="pad" hidden>
+    <div id="ctx"></div>
+    <div id="ctx2" class="ctx"></div>
+    <div id="dpad">
+      <button data-hold="ArrowUp" class="d up" aria-label="up">&#9650;</button>
+      <button data-hold="ArrowLeft" class="d left" aria-label="left">&#9664;</button>
+      <button data-hold="ArrowRight" class="d right" aria-label="right">&#9654;</button>
+      <button data-hold="ArrowDown" class="d down" aria-label="down">&#9660;</button>
+    </div>
+    <div id="act"></div>
+  </div>
+  <div id="tools" hidden>
+    <button id="kbd" title="typing keyboard">&#9000;</button>
+    <button id="allkeys" title="all keys">KEYS</button>
+    <button id="full" title="full screen">&#x26F6;</button>
+  </div>
+  <div id="keysheet" hidden></div>
+  <textarea id="typein" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="typing"></textarea>
+</div>
+<div id="about">
+  <h1>XMAS 2026</h1>
+  <p class="build">web build <span id="build"></span></p>
+  <p>An interactive Merry Christmas made for a Pentium with a Sound Blaster, ported to run natively in your browser:
+  the same program, compiled to WebAssembly, with its FM music played on an emulated OPL3 chip and its voice recorded
+  from the real SBTALKER. On a phone, use the buttons beside or under the picture; tap the picture to click.</p>
+  <table>
+  <tr><th colspan="2">The opening scene (only Enter goes inside)</th></tr>
+  <tr><td>D</td><td>Car race along the waterfront: &rarr; go, &larr; slow, &uarr; &darr; change lane. D again quits.</td></tr>
+  <tr><td>B</td><td>Boat race: choose with &larr; &rarr; then Space; Space is turbo, &uarr; &darr; tip the nose in the air, Z rolls. B quits.</td></tr>
+  <tr><td>R</td><td>Saucer rescue: arrows fly, hover over a roof to beam people up, Space fires, Z lobs a mortar. R quits.</td></tr>
+  <tr><td>G</td><td>Aim fireworks: tap or click to send a rocket there; hit the moon, Santa or the plane.</td></tr>
+  <tr><td>K</td><td>When the sleigh has come down: play as Katmai the cat (arrows fly, Space drops cookies).</td></tr>
+  <tr><td>F&nbsp;X</td><td>Fireworks now / fireworks off. &nbsp;M next song, S screen saver, C tree, A aurora, T text, O list of keys.</td></tr>
+  <tr><th colspan="2">Inside</th></tr>
+  <tr><td></td><td>Tap or click everything. C the Dandy PC, D the stereo, T the tapes, Esc the menu. On the game console: arrows, Z, X, Enter.</td></tr>
+  </table>
+  <p><button id="fullbtn">Full screen</button> <button id="touchbtn">Show the touch buttons</button></p>
+  <p><button id="printbtn" disabled>Print the letter</button> <span id="printmsg">Write a letter on the Dandy PC and choose Print: the browser's print window opens (Save as PDF works too).</span></p>
+  <iframe id="printframe" title="letter"></iframe>
+  <p class="build">Source: branch <a href="https://github.com/synchrite/xmas2026/tree/html5-port/web">html5-port</a> of synchrite/xmas2026.
+  FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
+  The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
+</div>
+<script src="main.js?v=1"></script>
+</body>
+</html>

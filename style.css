@@ -1,0 +1,56 @@
+[hidden] { display: none !important; }
+html, body { margin: 0; background: #000; color: #f3d9a4; font-family: "Courier New", monospace; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#app { position: relative; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: #000;
+       touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { position: absolute; background: #000; }
+#screen { width: 100%; height: 100%; display: block; image-rendering: auto; touch-action: none; }
+#screen.sharp { image-rendering: pixelated; image-rendering: crisp-edges; }
+#start { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: radial-gradient(#1b1410, #000 70%);
+         color: #ffcf6a; font: inherit; font-size: 20px; letter-spacing: 2px; cursor: pointer; z-index: 5; }
+#start b { display: block; font-size: 34px; letter-spacing: 6px; margin-bottom: 14px; color: #ffdf8a; text-shadow: 0 0 12px #a33; }
+#start span { display: block; }
+#start small { display: block; margin-top: 12px; font-size: 13px; letter-spacing: 0; color: #b9a07a; }
+#start:disabled { cursor: default; }
+#notice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #1b1410ee; border: 1px solid #8a6a3a;
+          color: #ffcf6a; padding: 16px 22px; z-index: 6; text-align: center; max-width: 80%; }
+#notice button { margin-top: 10px; }
+
+#pad { position: absolute; inset: 0; pointer-events: none; }
+#pad button, #tools button, #keysheet button, #about button {
+  font: inherit; font-weight: bold; color: #f6e2b5; background: #2a1c12cc; border: 1px solid #8a6a3a; border-radius: 9px;
+  touch-action: none; pointer-events: auto; cursor: pointer; padding: 0; }
+#pad button.on, #keysheet button.on { background: #7a1f1fdd; border-color: #ffcf6a; }
+#pad button.held, #keysheet button.held { background: #b8862add; color: #000; }
+#pad button.go { background: #7a1f1fdd; border-color: #d9b45a; }
+#dpad { position: absolute; width: 156px; height: 156px; }
+#dpad .d { position: absolute; width: 56px; height: 56px; font-size: 22px; border-radius: 12px; }
+#dpad .up { left: 50px; top: 0; } #dpad .down { left: 50px; top: 100px; }
+#dpad .left { left: 0; top: 50px; } #dpad .right { left: 100px; top: 50px; }
+#act { position: absolute; display: flex; flex-wrap: wrap-reverse; gap: 10px; justify-content: flex-end; align-content: flex-start; }
+#act button { width: 72px; height: 64px; font-size: 15px; border-radius: 50%; }
+#act button.wide { width: 96px; border-radius: 14px; }
+#ctx, #ctx2 { position: absolute; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+#ctx button, #ctx2 button { min-width: 44px; height: 40px; padding: 0 9px; font-size: 14px; }
+#ctx button small, #ctx2 button small { font-weight: normal; font-size: 11px; opacity: .8; margin-left: 3px; }
+
+#tools { position: absolute; display: flex; gap: 6px; z-index: 4; }
+#tools button, #pad #kbd, #pad #allkeys, #pad #full { min-width: 44px; height: 40px; font-size: 14px; background: #1b1410cc; }
+#keysheet { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 7; background: #120d0aee;
+            border: 1px solid #8a6a3a; border-radius: 10px; padding: 8px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px;
+            width: min(560px, 96vw); }
+#keysheet button { height: 38px; font-size: 12px; }
+#keysheet button.x2 { grid-column: span 2; }
+#typein { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
+
+#about { max-width: 820px; margin: 0 auto; padding: 10px 16px 40px; font-size: 14px; line-height: 1.5; color: #e9d2a0; }
+#about h1 { font-size: 20px; letter-spacing: 3px; color: #ffcf6a; margin: 10px 0 0; }
+#about .build { margin: 0 0 8px; font-size: 12px; opacity: .55; }
+#about table { border-collapse: collapse; width: 100%; }
+#about th { text-align: left; color: #ffcf6a; padding: 10px 0 4px; }
+#about td { padding: 3px 8px; vertical-align: top; border-top: 1px solid #3a2e22; }
+#about td:first-child { width: 3em; text-align: center; color: #ffcf6a; font-weight: bold; }
+#about button { padding: 5px 12px; }
+#about button:disabled { opacity: .5; }
+#printframe { position: absolute; width: 0; height: 0; border: 0; visibility: hidden; }
+#about a { color: #ffcf6a; }
