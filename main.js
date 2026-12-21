@@ -146,7 +146,7 @@
       sx = (W - sw) / 2; sy = 0;
     } else {
       sh_ = H; sw = sh_ * 4 / 3;
-      if (W - sw < 2 * 150) { sw = W - 2 * 150; sh_ = sw * 3 / 4; }
+      if (W - sw < 2 * 178) { sw = W - 2 * 178; sh_ = sw * 3 / 4; }
       sx = (W - sw) / 2; sy = (H - sh_) / 2;
     }
     Object.assign(stage.style, { left: sx + "px", top: sy + "px", width: sw + "px", height: sh_ + "px" });
@@ -156,21 +156,23 @@
       const top = sy + sh_ + 8;
       Object.assign(cx.style, { left: "8px", right: "8px", top: top + "px", width: "", maxHeight: Math.max(0, H - top - 172) + "px", justifyContent: "center" });
       cx2.style.display = "none";
-      Object.assign(dp.style, { left: "14px", bottom: "14px" });
-      Object.assign(act.style, { right: "12px", bottom: "12px", width: "180px" });
+      Object.assign(dp.style, { left: "16px", bottom: "22px" });
+      Object.assign(act.style, { right: "14px", bottom: "22px", width: "190px" });
       $("hint").hidden = false;
     } else if (usePad) {
       $("hint").hidden = true;
       const side = sx - 8;
       Object.assign(cx.style, { left: "4px", right: "", top: "6px", width: side + "px", maxHeight: (H - 12) + "px", justifyContent: "flex-start" });
       Object.assign(cx2.style, { display: "", right: "4px", left: "", top: "6px", width: side + "px", maxHeight: (H - 12) + "px", justifyContent: "flex-end" });
-      Object.assign(dp.style, { left: Math.max(2, (sx - 156) / 2) + "px", bottom: "10px" });
-      Object.assign(act.style, { right: "6px", bottom: "10px", width: side + "px" });
+      Object.assign(dp.style, { left: "calc(env(safe-area-inset-left, 0px) + " + Math.max(4, (sx - 168) / 2) + "px)", bottom: "14px" });
+      Object.assign(act.style, { right: "calc(env(safe-area-inset-right, 0px) + 6px)", bottom: "14px", width: side + "px" });
     }
     lastUi = -1;
   }
   addEventListener("resize", fit);
-  addEventListener("orientationchange", () => setTimeout(fit, 200));
+  addEventListener("orientationchange", () => { setTimeout(fit, 150); setTimeout(fit, 500); });
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  if (screen.orientation) screen.orientation.addEventListener("change", () => setTimeout(fit, 150));
   fit();
 
   /* ---- keys ---- */
@@ -307,6 +309,9 @@
     lastUi = ui;
     const L = layoutFor(ui);
     $("dpad").style.display = L.dpad ? "" : "none";
+    const game = (ui & 0x100) && (ui & (2 | 4 | 8));
+    $("hint").classList.toggle("big", !!game);
+    $("hint").innerHTML = game ? "turn the phone sideways<br>to play" : "turn the phone sideways<br>for a bigger picture";
     fill($("act"), L.act, true);
     // in landscape the keys go half to each side of the picture; the d-pad and the action
     // buttons sit under them
@@ -315,8 +320,8 @@
     if ((ui & 0x200) && (ui & 2)) $("tools").appendChild($("kbd"));
     if (landscape) {
       const H = app.clientHeight;
-      $("ctx").style.maxHeight = (L.dpad ? H - 180 : H - 12) + "px";
-      $("ctx2").style.maxHeight = (L.act.length ? H - 90 - 74 * Math.ceil(L.act.length / 2) : H - 12) + "px";
+      $("ctx").style.maxHeight = (L.dpad ? H - 196 : H - 12) + "px";
+      $("ctx2").style.maxHeight = (L.act.length ? H - 40 - 94 * Math.ceil(L.act.length / 2) : H - 12) + "px";
       const half = Math.ceil((L.ctx.length + tl.length) / 2);
       fill($("ctx"), L.ctx.slice(0, half), false);
       fill($("ctx2"), L.ctx.slice(half), false);
@@ -348,7 +353,34 @@
     const up = () => { if (!b.classList.contains("held")) return; b.classList.remove("held"); keyUp(code); };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
   }
-  document.querySelectorAll("#dpad button").forEach((b) => holdButton(b, b.dataset.hold));
+  /* the thumb stick: eight ways, slide to change direction, the arrow keys held while it points */
+  (function stick() {
+    const pad = $("dpad"), knob = $("knob"), held = new Set(), ar = { ArrowUp: ".u", ArrowDown: ".d", ArrowLeft: ".l", ArrowRight: ".r" };
+    let id = null;
+    function set(want) {
+      for (const k of [...held]) if (!want.has(k)) { held.delete(k); keyUp(k); pad.querySelector(ar[k]).classList.remove("on"); }
+      for (const k of want) if (!held.has(k)) { held.add(k); keyDown(k, ""); pad.querySelector(ar[k]).classList.add("on"); }
+    }
+    function move(e) {
+      const r = pad.getBoundingClientRect(), R = r.width / 2;
+      let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+      const d = Math.hypot(dx, dy), want = new Set();
+      if (d > R * 0.22) {
+        const a = Math.atan2(dy, dx) * 180 / Math.PI;            // 0 right, 90 down
+        if (a > -67.5 && a < 67.5) want.add("ArrowRight");
+        if (a > 112.5 || a < -112.5) want.add("ArrowLeft");
+        if (a > 22.5 && a < 157.5) want.add("ArrowDown");
+        if (a < -22.5 && a > -157.5) want.add("ArrowUp");
+      }
+      const k = Math.min(d, R * 0.62) / (d || 1);
+      knob.style.transform = "translate(" + dx * k + "px," + dy * k + "px)";
+      set(want);
+    }
+    pad.addEventListener("pointerdown", (e) => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch (err) {} move(e); if (audio && audio.state !== "running") audio.resume(); });
+    pad.addEventListener("pointermove", (e) => { if (e.pointerId === id) move(e); });
+    const end = (e) => { if (e.pointerId !== id) return; id = null; knob.style.transform = ""; set(new Set()); };
+    pad.addEventListener("pointerup", end); pad.addEventListener("pointercancel", end); pad.addEventListener("lostpointercapture", end);
+  })();
 
   // every key, for anything the buttons above do not offer
   const SHEET = "Escape F1 F2 F3 F4 F5 F10 Tab Backspace Enter Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Space KeyZ KeyX KeyC KeyV KeyB KeyN KeyM ControlLeft PageUp PageDown".split(" ");
@@ -365,7 +397,7 @@
   $("full").addEventListener("click", () => {
     const d = document, el = d.documentElement;
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-    else if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(() => { try { screen.orientation.lock("landscape"); } catch (e) {} }).catch(() => {});
+    else if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => {});
     else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
   });
   if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("full").style.display = "none";

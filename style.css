@@ -23,12 +23,16 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 #pad button.on, #keysheet button.on { background: #7a1f1fdd; border-color: #ffcf6a; }
 #pad button.held, #keysheet button.held { background: #b8862add; color: #000; }
 #pad button.go { background: #7a1f1fdd; border-color: #d9b45a; }
-#dpad { position: absolute; width: 156px; height: 156px; }
-#dpad .d { position: absolute; width: 56px; height: 56px; font-size: 22px; border-radius: 12px; }
-#dpad .up { left: 50px; top: 0; } #dpad .down { left: 50px; top: 100px; }
-#dpad .left { left: 0; top: 50px; } #dpad .right { left: 100px; top: 50px; }
+#dpad { position: absolute; width: 168px; height: 168px; border-radius: 50%; background: #2a1c12aa; border: 1px solid #8a6a3a;
+        pointer-events: auto; touch-action: none; }
+#dpad .ar { position: absolute; color: #c9a86a; font-size: 18px; pointer-events: none; }
+#dpad .u { left: 50%; top: 8px; transform: translateX(-50%); } #dpad .d { left: 50%; bottom: 8px; transform: translateX(-50%); }
+#dpad .l { top: 50%; left: 10px; transform: translateY(-50%); } #dpad .r { top: 50%; right: 10px; transform: translateY(-50%); }
+#dpad .ar.on { color: #ffdf8a; text-shadow: 0 0 8px #ffcf6a; }
+#knob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+        background: radial-gradient(#d9b45a, #7a5a30); box-shadow: 0 2px 6px #000a; pointer-events: none; }
 #act { position: absolute; display: flex; flex-wrap: wrap-reverse; gap: 10px; justify-content: flex-end; align-content: flex-start; }
-#act button { width: 72px; height: 64px; font-size: 15px; border-radius: 50%; }
+#act button { width: 84px; height: 84px; font-size: 15px; border-radius: 50%; }
 #act button.wide { width: 96px; border-radius: 14px; }
 #ctx, #ctx2 { position: absolute; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
 #ctx button, #ctx2 button { min-width: 44px; height: 40px; padding: 0 9px; font-size: 14px; }
@@ -54,4 +58,5 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 #about button:disabled { opacity: .5; }
 #printframe { position: absolute; width: 0; height: 0; border: 0; visibility: hidden; }
 #about a { color: #ffcf6a; }
+#hint.big { font-size: 15px; color: #ffcf6a; }
 #hint { position: absolute; left: 0; right: 0; bottom: 186px; text-align: center; font-size: 12px; color: #8a7458; pointer-events: none; }
