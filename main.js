@@ -32,9 +32,9 @@
 
   /* ---- load everything before the tap, so the tap starts at once ---- */
   const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG", "SBTALKER.EXE", "XMASCAP.DRV"];
-  let wasmModule = null, data = {}, loadErr = null;
+  let wasmModule = null, data = {}, loadErr = null, ver = "?v=0";
   const loading = (async () => {
-    const v = "?v=" + (await fetch("data/BUILD.TXT", { cache: "no-store" }).then((r) => r.text()).catch(() => "0"));
+    const v = ver = "?v=" + (await fetch("data/BUILD.TXT?" + Date.now(), { cache: "no-store" }).then((r) => r.text()).catch(() => "0"));
     $("build").textContent = v.slice(3);
     const got = await Promise.all([
       WebAssembly.compileStreaming(fetch("xmas.wasm" + v)).catch(async () => WebAssembly.compile(await (await fetch("xmas.wasm" + v)).arrayBuffer())),
@@ -66,10 +66,10 @@
       audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
       audio.resume();
     } catch (e) { audio = null; }
-    const worklet = audio && audio.audioWorklet ? audio.audioWorklet.addModule("audio.js?v=1") : Promise.reject();
+    const worklet = audio && audio.audioWorklet ? audio.audioWorklet.addModule("audio.js" + ver) : Promise.reject();
     memory = new WebAssembly.Memory({ initial: 1024, maximum: 4096, shared: true });
     i32 = new Int32Array(memory.buffer); u8 = new Uint8Array(memory.buffer);
-    worker = new Worker("worker.js?v=1");
+    worker = new Worker("worker.js" + ver);
     worker.onmessage = onWorker;
     const args = new URLSearchParams(location.search).getAll("arg");
     worker.postMessage({ type: "start", module: wasmModule, memory, files: data, args });

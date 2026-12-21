@@ -207,6 +207,7 @@ const env = {
   },
   js_event(kind, a, b) { postMessage({ type: "event", kind, a, b }); },
   js_talk_ready: () => (argList.includes("/talklist") ? 2 : 0),
+  js_talk: () => -1,                // what a build from before the live voice asked for
 };
 
 /* ------------------------------------------------------------------ start ---- */
