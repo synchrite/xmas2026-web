@@ -31,23 +31,19 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});    // keep it fresh
 
   /* ---- load everything before the tap, so the tap starts at once ---- */
-  const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG"];
-  let wasmModule = null, data = {}, talkIndex = null, loadErr = null;
+  const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG", "SBTALKER.EXE", "XMASCAP.DRV"];
+  let wasmModule = null, data = {}, loadErr = null;
   const loading = (async () => {
     const v = "?v=" + (await fetch("data/BUILD.TXT", { cache: "no-store" }).then((r) => r.text()).catch(() => "0"));
     $("build").textContent = v.slice(3);
     const got = await Promise.all([
       WebAssembly.compileStreaming(fetch("xmas.wasm" + v)).catch(async () => WebAssembly.compile(await (await fetch("xmas.wasm" + v)).arrayBuffer())),
       ...FILES.map((n) => fetch("data/" + n + v).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })),
-      fetch("data/TALK.IDX" + v).then((r) => (r.ok ? r.text() : "")).catch(() => ""),
     ]);
     wasmModule = got[0];
     FILES.forEach((n, i) => (data[n] = got[i + 1]));
     const cfg = localStorage.getItem("xmas-cfg");
     if (cfg) data["XMAS.CFG"] = new TextEncoder().encode(cfg).buffer;
-    const idx = got[got.length - 1];
-    if (idx) talkIndex = idx.split(/\r?\n/).filter(Boolean).map((l) => { const p = l.split("\t"); return [p[2], +p[0], +p[1]]; });
-    $("build").textContent += talkIndex ? "" : " (no voice recordings)";
   })().then(() => { startBtn.disabled = false; startMsg.textContent = touch ? "TAP TO START" : "CLICK TO START"; },
     (e) => { loadErr = e; startMsg.textContent = "Could not load: " + e.message; });
 
@@ -76,7 +72,7 @@
     worker = new Worker("worker.js?v=1");
     worker.onmessage = onWorker;
     const args = new URLSearchParams(location.search).getAll("arg");
-    worker.postMessage({ type: "start", module: wasmModule, memory, files: data, talkIndex, talkUrl: "data/TALK.BIN", args });
+    worker.postMessage({ type: "start", module: wasmModule, memory, files: data, args });
     worklet.then(() => {
       const node = new AudioWorkletNode(audio, "xmas-card", { numberOfInputs: 0, outputChannelCount: [2] });
       node.connect(audio.destination);
@@ -84,7 +80,7 @@
                                                  wIdx: sp / 4 + S.ringW, rIdx: sp / 4 + S.ringR });
       if (sp) send(); else audioWaiting = send;
     }).catch(() => console.warn("no audio"));
-    pad.hidden = !touchOn; tools.hidden = !touchOn;
+    pad.hidden = !touchOn; tools.hidden = true;     // #tools only holds the buttons not in use
     fit();
     requestAnimationFrame(draw);
   }
@@ -403,7 +399,7 @@
   if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("full").style.display = "none";
   if (!touch) { $("kbd").style.display = "none"; }
   $("fullbtn").addEventListener("click", () => { const el = $("app"); (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); });
-  $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn; tools.hidden = !touchOn; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
+  $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
   document.addEventListener("visibilitychange", () => { if (audio && !document.hidden && audio.state !== "running") audio.resume(); });
 
   /* ---- files the program writes: the letter (print it), a screenshot (save it), its settings ---- */

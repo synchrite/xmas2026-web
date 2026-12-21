@@ -206,34 +206,8 @@ const env = {
     Atomics.wait(w, wakeIdx, v, ms);
   },
   js_event(kind, a, b) { postMessage({ type: "event", kind, a, b }); },
-  js_talk_ready: () => (argList.includes("/talklist") ? 2 : talk.index ? 1 : 0),
-  js_talk(tp, tn, dst, cap) { return talkFetch(str(tp, tn), dst, cap); },
+  js_talk_ready: () => (argList.includes("/talklist") ? 2 : 0),
 };
-
-/* ------------------------------------------------------------------ the voice ---- */
-// SBTALKER cannot run here (it is a DOS program), so every line the program can say was spoken
-// by the real one ahead of time (web/tools/talkdump.c, under DOSBox-X) and is fetched as needed.
-const talk = { index: null, url: "" };
-function talkFetch(text, dst, cap) {
-  if (!talk.index) return -1;
-  const e = talk.index.get(text);
-  if (!e) { console.warn("[talk] not recorded: " + JSON.stringify(text)); return -1; }
-  const [off, len] = e;
-  if (len > cap) return -1;
-  let bytes;
-  try {
-    const x = new XMLHttpRequest();
-    x.open("GET", talk.url, false);
-    x.setRequestHeader("Range", "bytes=" + off + "-" + (off + len - 1));
-    x.responseType = "arraybuffer";
-    x.send();
-    if (x.status !== 206 && x.status !== 200) return -1;
-    bytes = new Uint8Array(x.response);
-    if (x.status === 200) bytes = bytes.subarray(off, off + len);
-  } catch (err) { console.warn("[talk] fetch failed", err); return -1; }
-  refresh(); u8.set(bytes.subarray(0, len), dst);
-  return len;
-}
 
 /* ------------------------------------------------------------------ start ---- */
 onmessage = async (ev) => {
@@ -242,10 +216,6 @@ onmessage = async (ev) => {
   mem = m.memory; u8 = new Uint8Array(mem.buffer); dv = new DataView(mem.buffer);
   for (const [k, v] of Object.entries(m.files)) files.set(k.toUpperCase(), new Uint8Array(v));
   if (m.args) argList = argList.concat(m.args);
-  if (m.talkIndex) {
-    talk.url = m.talkUrl;
-    talk.index = new Map(m.talkIndex.map((e) => [e[0], [e[1], e[2]]]));
-  }
   const inst = await WebAssembly.instantiate(m.module, { env: Object.assign({ memory: mem }, env), wasi_snapshot_preview1: wasi });
   program = inst.exports;
   const sp = program.web_shared();
