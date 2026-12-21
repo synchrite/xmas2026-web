@@ -54,3 +54,4 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 #about button:disabled { opacity: .5; }
 #printframe { position: absolute; width: 0; height: 0; border: 0; visibility: hidden; }
 #about a { color: #ffcf6a; }
+#hint { position: absolute; left: 0; right: 0; bottom: 186px; text-align: center; font-size: 12px; color: #8a7458; pointer-events: none; }

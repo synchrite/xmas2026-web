@@ -158,7 +158,9 @@
       cx2.style.display = "none";
       Object.assign(dp.style, { left: "14px", bottom: "14px" });
       Object.assign(act.style, { right: "12px", bottom: "12px", width: "180px" });
+      $("hint").hidden = false;
     } else if (usePad) {
+      $("hint").hidden = true;
       const side = sx - 8;
       Object.assign(cx.style, { left: "4px", right: "", top: "6px", width: side + "px", maxHeight: (H - 12) + "px", justifyContent: "flex-start" });
       Object.assign(cx2.style, { display: "", right: "4px", left: "", top: "6px", width: side + "px", maxHeight: (H - 12) + "px", justifyContent: "flex-end" });
@@ -292,7 +294,7 @@
       if (ui & 32) return { dpad: 1, act: [K("ESC", "Escape")], ctx: [K("PgUp", "PageUp"), K("PgDn", "PageDown")] };
       if (ui & 1) return { dpad: 1, act: [K("OK", "Enter"), K("ESC", "Escape")], ctx: [] };
       if (ui & 4) return { dpad: 1, act: [K("Z", "KeyZ"), K("X", "KeyX"), K("START", "Enter"), K("ESC", "Escape")], ctx: [] };
-      if (ui & 2) return { dpad: 1, act: [K("ENTER", "Enter"), K("ESC", "Escape")], ctx: [K("&#9000; type", "@kbd"), K("Space", "Space"), K("Bksp", "Backspace"), K("Tab", "Tab"),
+      if (ui & 2) return { dpad: 1, act: [K("ENTER", "Enter"), K("ESC", "Escape")], ctx: [K("&#9000;<small>type</small>", "@kbd"), K("Space", "Space"), K("Bksp", "Backspace"), K("Tab", "Tab"),
         K("F1", "F1"), K("F2<small>print</small>", "F2"), K("F3", "F3"), K("F4", "F4"), K("PgUp", "PageUp"), K("PgDn", "PageDown"), K("S<small>read aloud</small>", "KeyS"),
         K("I<small>import</small>", "KeyI"), K("A<small>floppy</small>", "KeyA")] };
       const c = [K("ESC<small>menu</small>", "Escape"), K("C<small>Dandy PC</small>", "KeyC"), K("D<small>stereo</small>", "KeyD"), K("T<small>tapes</small>", "KeyT")];
@@ -308,7 +310,9 @@
     fill($("act"), L.act, true);
     // in landscape the keys go half to each side of the picture; the d-pad and the action
     // buttons sit under them
-    const tl = ["kbd", "allkeys", "full"].map($).filter((b) => b.style.display !== "none");
+    // the tool buttons go after the keys; the Dandy PC has its own "type" button instead of the keyboard one
+    const tl = [(ui & 0x200) && (ui & 2) ? null : $("kbd"), $("allkeys"), $("full")].filter((b) => b && b.style.display !== "none");
+    if ((ui & 0x200) && (ui & 2)) $("tools").appendChild($("kbd"));
     if (landscape) {
       const H = app.clientHeight;
       $("ctx").style.maxHeight = (L.dpad ? H - 180 : H - 12) + "px";
