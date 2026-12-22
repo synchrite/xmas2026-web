@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <title>XMAS 2026</title>
-<link rel="stylesheet" href="style.css?v=2026-12-21.1942.b73ff59">
+<link rel="stylesheet" href="style.css?v=2026-12-21.2129.e6692dc">
 </head>
 <body>
 <div id="app">
@@ -42,15 +42,107 @@
   top and the buttons below it, and the page lays itself out again whenever you turn the phone, even in the middle of a game.
   A tap on the picture is a mouse click, and a finger held down and moved drags the pointer.
   The buttons change with what is on the screen: in the opening scene there is one for each key (<b>ENTER</b> goes inside,
-  <b>F</b> fireworks, <b>G</b> aim, <b>R</b> rescue, <b>D</b> and <b>B</b> races, <b>M</b> music and the rest); inside, <b>ESC</b> menu,
+  <b>F</b> fireworks, <b>G</b> aim, <b>R</b> rescue, <b>K</b> Katmai, <b>D</b> and <b>B</b> races, <b>M</b> music and the rest); inside, <b>ESC</b> menu,
   <b>C</b> Dandy PC, <b>D</b> stereo and <b>T</b> tapes; on the Dandy PC, <b>&#9000; type</b> brings up the phone's keyboard, with
   F-keys and page keys beside it. In the games the round <b>thumb stick</b> on the left steers in eight directions (slide your thumb
-  round it, let go to stop), and the big buttons on the right are the action keys: in the saucer rescue a tap on the picture sends a beam to exactly that spot, <b>FIRE</b> sends one the way you are flying and <b>MORTAR</b> lobs a shell up;
+  round it, let go to stop), and the big buttons on the right are the action keys: in the saucer rescue a tap on the picture sends a beam to exactly that spot, <b>FIRE</b> sends one the way you are flying, <b>MORTAR</b> lobs a shell up and <b>E</b> flies behind or in front of the town;
   <b>TURBO</b> and <b>ROLL</b> in the boat race, <b>COOKIE</b> for Katmai, <b>Z</b>, <b>X</b> and <b>START</b> on the game console.
-  <b>KEYS</b> opens every key, for anything else, and <b>&#x26F6;</b> goes full screen where the phone allows it.</p>
+  <b>KEYS</b> opens every key, for anything else, and <b>&#x26F6;</b> goes full screen where the phone allows it.
+  In the opening scene a tap on the icons in the bottom right corner brings them up, and a second tap works the icon; tap Santa's falling presents to catch them.</p>
   <p><button id="fullbtn">Full screen</button> <button id="touchbtn">Show the touch buttons</button></p>
   <p><button id="printbtn" disabled>Print the letter</button> <span id="printmsg">Write a letter on the Dandy PC and choose Print: the browser's print window opens (Save as PDF works too).</span></p>
   <iframe id="printframe" title="letter"></iframe>
+<!-- notes -->
+<style>
+  .notes { width: 240px; filter: drop-shadow(2px 4px 5px rgba(0,0,0,.5)); text-align: left; }
+  .notes.l .sheet { transform: rotate(-1.6deg); } .notes.r .sheet { transform: rotate(1.4deg); }
+  .notes .sheet { position: relative; padding: 22px 12px 18px 44px; color: #1d2f6e;
+    font: 15px/24px "Segoe Print", "Bradley Hand", "Noteworthy", "Comic Sans MS", "Chalkboard SE", cursive;
+    background: linear-gradient(90deg, transparent 34px, rgba(214,60,60,.55) 34px 35px, transparent 35px),
+                repeating-linear-gradient(transparent 0 23px, rgba(90,140,210,.35) 23px 24px), #fbfaf3;
+    background-position: 0 2px;
+    -webkit-mask: radial-gradient(circle at 0 12px, transparent 6px, #000 6.5px) 0 0 / 100% 24px repeat-y;
+            mask: radial-gradient(circle at 0 12px, transparent 6px, #000 6.5px) 0 0 / 100% 24px repeat-y; }
+  .notes h3 { margin: 0; font: inherit; font-size: 18px; color: #b3261e; }
+  .notes p { margin: 0; max-width: none; font: inherit; }
+  .notes .gap { height: 24px; }
+  .notes kbd { display: inline; padding: 0 4px; margin-right: 2px; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap;
+    color: #12205a; border: 1.3px solid #3a4a86; border-radius: 4px; }
+  .notes .big { color: #b3261e; }
+  .notes .in { padding-left: 12px; text-indent: -4px; } .notes .g { color: #0e1a52; }
+  .notes .sheet + .sheet { margin-top: 18px; }
+  .notes.l .sheet + .sheet { transform: rotate(.7deg); } .notes.r .sheet + .sheet { transform: rotate(-1.2deg); }
+  #notes-slot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; }
+  #notes-slot .notes { margin: 16px 0 8px; width: min(300px, 88vw); }
+</style>
+<div id="notes-slot">
+<aside class="notes l" id="notes" aria-label="Keys for the opening scene"><div class="sheet">
+<h3>Opening scene</h3>
+<p class="big"><kbd>Enter</kbd> go inside</p>
+<p><kbd>F</kbd> fireworks <kbd>X</kbd> off</p>
+<p><kbd>M</kbd> song <kbd>C</kbd> tree</p>
+<p><kbd>A</kbd> aurora <kbd>T</kbd> text</p>
+<p><kbd>O</kbd> all the keys</p>
+<p><kbd>S</kbd> saver plays games</p>
+<p>move mouse: icons</p>
+<p class="big">Click Santa's presents!</p>
+</div><div class="sheet">
+<h3>Games</h3>
+<p>same key again quits</p>
+<p class="g"><kbd>G</kbd> aim fireworks</p>
+<p class="in">click or <kbd>Space</kbd> fires</p>
+<p class="in">moon, plane, reindeer</p>
+<p class="in">all six gone: crash!</p>
+<p class="g"><kbd>R</kbd> saucer rescue</p>
+<p class="in">arrows or <kbd>WASD</kbd> fly</p>
+<p class="in">hover: beam elves up</p>
+<p class="in">click: beam there</p>
+<p class="in"><kbd>Space</kbd> beam ahead</p>
+<p class="in">right click: mortar</p>
+<p class="in"><kbd>E</kbd> behind / in front</p>
+<p class="in">pieces to the pier</p>
+<p class="g"><kbd>D</kbd> car race</p>
+<p class="in"><kbd>&rarr;</kbd>go <kbd>&larr;</kbd>slow <kbd>&uarr;</kbd><kbd>&darr;</kbd>lane</p>
+<p class="in">top lane tunnel: viaduct!</p>
+<p class="g"><kbd>B</kbd> boat race</p>
+<p class="in"><kbd>&larr;</kbd><kbd>&rarr;</kbd> pick, <kbd>Space</kbd> go</p>
+<p class="in"><kbd>Space</kbd> turbo</p>
+<p class="in">in the air: <kbd>&uarr;</kbd><kbd>&darr;</kbd> tip</p>
+<p class="in"><kbd>Z</kbd><kbd>X</kbd> roll</p>
+<p class="g"><kbd>K</kbd> play as Katmai</p>
+<p class="in">touch to pick up</p>
+<p class="in">drop at the flashing pier</p>
+<p class="in"><kbd>Space</kbd> cookies!</p>
+<p class="g"><kbd>R</kbd><kbd>K</kbd> edges scroll</p>
+</div></aside>
+<aside class="notes r" id="notes2" aria-label="Keys for the living room"><div class="sheet">
+<h3>Living room</h3>
+<p class="big">Click anything!</p>
+<p><kbd>C</kbd> Dandy PC</p>
+<p><kbd>D</kbd> deck <kbd>T</kbd> tapes</p>
+<p><kbd>Esc</kbd> menu or close</p>
+<p>fire: stoke it</p>
+<p>tree, star: lights</p>
+<p>cards: knock down</p>
+<p>TV: 28 channels</p>
+<p>presents: open</p>
+<p>cat: wake, feed, dress</p>
+<p>window: open it!</p>
+<p class="in">a bird or squirrel visits</p>
+<p class="in">and leaves a tape:</p>
+<p class="big in">click it! SECRET BONUS</p>
+<p>tape card: click a title</p>
+<p>game: arrows <kbd>Z</kbd><kbd>X</kbd></p>
+</div><div class="sheet">
+<h3>Dandy PC</h3>
+<p><kbd>1</kbd> poems <kbd>2</kbd> stories</p>
+<p><kbd>3</kbd> paint <kbd>4</kbd> sing</p>
+<p><kbd>5</kbd> letter <kbd>6</kbd> Zak</p>
+<p><kbd>I</kbd> import <kbd>M</kbd> manual</p>
+<p><kbd>F2</kbd> print a letter</p>
+</div></aside>
+</div>
+<!-- /notes -->
   <div class="help">
 <!-- manual -->
 <h2>1. System requirements</h2>
@@ -167,7 +259,7 @@ stars and fireworks from the Space Needle.</p>
 </tr>
 <tr>
 <td>S</td>
-<td>Screen saver</td>
+<td>Screen saver: the tree and text go, and the scene plays its games by itself, in turn (see below)</td>
 </tr>
 <tr>
 <td>C</td>
@@ -188,7 +280,8 @@ stars and fireworks from the Space Needle.</p>
 </tbody>
 </table>
 <h3>3.2 Games in the opening scene</h3>
-<p>Press the key again to quit a game.</p>
+<p>Press the key again to quit a game. One game at a time: another game's key does nothing while one runs, nor while the
+sleigh is coming down after K, nor while the closing camera show is on its way or panned up to the sky.</p>
 <table>
 <thead>
 <tr>
@@ -206,12 +299,12 @@ stars and fireworks from the Space Needle.</p>
 <tr>
 <td>R</td>
 <td>Saucer rescue</td>
-<td>Arrows or W A S D fly; hover over a roof to beam people up. Click (or tap): a beam to exactly that spot; Space: a beam across the whole screen the way you last flew. Right-click: a mortar shell that bursts at that spot; Z or Ctrl: a mortar lobbed upwards. 4 levels</td>
+<td>Nobody shoots the sleigh. With the team flying, five elves bail out of it as it crosses the town; with the sleigh down on Mt Rainier, the elves come down with its pieces. They parachute onto roofs. The Needle's saucer flies with the arrows or W A S D; hover over a roof to beam people up. E (or Tab) takes the saucer behind the front towers or out in front of them, down to the shore and over the bay. With the sleigh down, carry the elves and pieces to the flashing pier (out in front): the elves build it again, and after the 4th lot it rises with Santa and the reindeer come home. Click (or tap): a beam to exactly that spot; Space: a beam across the whole screen the way you last flew. Right-click: a mortar shell that bursts at that spot; Z or Ctrl: a mortar lobbed upwards. 4 levels</td>
 </tr>
 <tr>
 <td>D</td>
 <td>Car race</td>
-<td>→ faster, ← slower, ↑ ↓ change lane. 3 heats</td>
+<td>→ faster, ← slower, ↑ ↓ change lane. 3 heats. Shortcut: now and then a tunnel mouth stands in the inner (upper) lane, marked by a flashing arrow; drive into it and you come out on the upper deck of the Alaskan Way Viaduct, faster and free of traffic, to a Mario Kart bonus tune (Koopa Beach), and a ramp brings you down at its far end</td>
 </tr>
 <tr>
 <td>B</td>
@@ -228,6 +321,13 @@ stars and fireworks from the Space Needle.</p>
 <p>Move the mouse and a grid of icons appears in the bottom right corner: what is on and off (a red cross), which game is running; click one for its key.
 In the games R and K, flying against either side of the screen scrolls the town that way.
 Santa now and then drops a present: click it while it falls for a bonus, before a seagull takes it or it lands in the bay.</p>
+<h3>3.3 Screen saver</h3>
+<p>S, or the scene left alone (a whole title song, or 5 minutes), or <code>XMAS /S</code>, turns on the screen saver. It plays the games
+itself, one at a time with a short quiet look at the town between: the car race, aiming fireworks (at the team, the plane and
+the moon), Katmai saving Christmas (if the sleigh is still flying, the whole team bolts first), the boat race and the saucer
+rescue (which builds the sleigh again if it is down). The music stays the screen saver's own round of tunes. Any key or the
+mouse ends the screen saver and the game it was playing, as before; a game's own key (G R D B K) ends it and starts that
+game for you.</p>
 <h2>4. The living room</h2>
 <p>Click anything. The pointer changes to a hand over things that respond.</p>
 <h3>4.1 Room keys</h3>
@@ -272,7 +372,7 @@ Santa now and then drops a present: click it while it falls for a bonus, before 
 </tr>
 <tr>
 <td>Window</td>
-<td>Open the sashes; snow blows in. Now and then a cardinal or a squirrel comes in: it swaps a wall picture for its own photo, makes mischief, leaves a cassette and is chased out by the cat</td>
+<td>Open the sashes; snow blows in. Now and then a cardinal or a squirrel comes in: it swaps a wall picture for its own photo, the cardinal pecks a bauble and the squirrel eats some of the cat's snacks, it leaves a cassette and the cat chases it out</td>
 </tr>
 <tr>
 <td>Tree</td>
@@ -510,6 +610,6 @@ sh build.sh --no-assets  # compile only
   FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
   The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
 </div>
-<script src="main.js?v=2026-12-21.1942.b73ff59"></script>
+<script src="main.js?v=2026-12-21.2129.e6692dc"></script>
 </body>
 </html>

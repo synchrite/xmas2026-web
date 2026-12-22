@@ -20,7 +20,7 @@
     const tries = +(sessionStorage.getItem("xmas-sw-tries") || 0);
     if (!("serviceWorker" in navigator) || !window.isSecureContext) { cannot("no service workers"); return; }
     if (tries >= 2) { sessionStorage.removeItem("xmas-sw-tries"); cannot("no shared memory"); return; }
-    startMsg.textContent = "getting ready…";
+    startMsg.textContent = "getting readyâ€¦";
     navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
       sessionStorage.setItem("xmas-sw-tries", tries + 1);
       location.reload();
@@ -278,7 +278,8 @@
     K("O<small>keys</small>", "KeyO"), K("C<small>tree</small>", "KeyC"), K("A<small>aurora</small>", "KeyA"), K("X<small>no fireworks</small>", "KeyX"), K("T<small>text</small>", "KeyT")];
   function layoutFor(ui) {
     if (ui & 0x100) {
-      if (ui & 2) return { dpad: 1, act: [K("FIRE", "Space"), K("MORTAR", "KeyZ")], ctx: [K("R<small>stop rescue</small>", "KeyR"), K("ENTER<small>go in</small>", "Enter", "go")] };
+      if (ui & 128) ui &= ~(2 | 4 | 8 | 16 | 32 | 0x400);     // the saver plays the games itself: the title's own keys stay, and any of them ends it
+      if (ui & 2) return { dpad: 1, act: [K("FIRE", "Space"), K("MORTAR", "KeyZ")], ctx: [K("R<small>stop rescue</small>", "KeyR"), K("E<small>behind / front</small>", "KeyE"), K("ENTER<small>go in</small>", "Enter", "go")] };
       if (ui & 32) return { dpad: 1, act: [K("GO", "Space", "wide")], ctx: [K("B<small>quit</small>", "KeyB")] };
       if (ui & 4) return (ui & 0x400) ? { dpad: 1, act: [K("TURBO", "Space"), K("ROLL", "KeyZ")], ctx: [K("B<small>quit boat race</small>", "KeyB")] }
                                       : { dpad: 1, act: [], ctx: [K("D<small>quit car race</small>", "KeyD")] };
@@ -305,7 +306,7 @@
     lastUi = ui;
     const L = layoutFor(ui);
     $("dpad").style.display = L.dpad ? "" : "none";
-    const game = (ui & 0x100) && (ui & (2 | 4 | 8));
+    const game = (ui & 0x100) && !(ui & 128) && (ui & (2 | 4 | 8));
     $("hint").classList.toggle("big", !!game);
     $("hint").innerHTML = game ? "turn the phone sideways<br>to play" : "turn the phone sideways<br>for a bigger picture";
     fill($("act"), L.act, true);
