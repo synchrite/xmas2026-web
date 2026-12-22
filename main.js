@@ -81,6 +81,7 @@
       if (sp) send(); else audioWaiting = send;
     }).catch(() => console.warn("no audio"));
     pad.hidden = !touchOn; tools.hidden = true;     // #tools only holds the buttons not in use
+    if (touchOn) book.hidden = true;                // on a phone, MANUAL among the buttons from now on
     fit();
     requestAnimationFrame(draw);
   }
@@ -126,6 +127,28 @@
     uiState(sh("ui"));
   }
 
+  /* ---- the keyboard template and the operator's manual ----
+     On a computer the keys are printed on a card under the picture, as Lotus 1-2-3 came with (template.js, the
+     DOS site's own drawing): its bands choose a card, and it turns by itself to what is on the screen.  The manual
+     (README.md, between the manual marks) is shut until the red book, the bar or MANUAL opens it; the book, the
+     cross or Esc shuts it.  On a phone the touch buttons are the controls and the manual fills the screen. */
+  const T = window.xmasTemplate, tplBox = $("tpl"), tplSvg = $("tplkbd"), book = $("mbook"), manual = $("manual");
+  let tplOn = false, tplRatio = 0.42, tplDrawnAt = 0, tplWant = "";
+  function tplMeasure() { const v = (tplSvg.getAttribute("viewBox") || "0 0 248 104").split(/\s+/).map(Number); return v[3] / v[2]; }
+  function tplShow(on) { tplOn = !!(on && T); tplBox.hidden = !tplOn; tplDrawnAt = 0; document.body.classList.toggle("touch", !tplOn); }
+  tplSvg.addEventListener("click", (e) => { const t = e.target.closest(".tab"); if (t) T.turn(t.dataset.set); });
+  function tplKey(code, on) { if (tplOn && code) tplSvg.querySelectorAll('g[data-c="' + code + '"]').forEach((g) => g.classList.toggle("dn", on)); }
+  function manualShow(on) {
+    manual.toggleAttribute("data-open", on); book.setAttribute("aria-expanded", on);
+    if (on) manual.focus({ preventScroll: true }); else if (manual.contains(document.activeElement)) document.activeElement.blur();
+  }
+  book.addEventListener("click", () => manualShow(!manual.hasAttribute("data-open")));
+  $("mclose").addEventListener("click", () => manualShow(false));
+  $("mbtn").addEventListener("click", () => manualShow(true));
+  manual.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") manualShow(false); });   // reading it, the keys are not the program's
+  if (location.hash === "#manual") manualShow(true);
+  tplShow(!touchOn);
+
   /* ---- layout: the picture as large as fits at 4:3, the controls round it ---- */
   let landscape = false, lastUi = -1;
   function fit() {
@@ -134,8 +157,26 @@
     let sw, sh_, sx, sy;
     const usePad = touchOn && !pad.hidden;
     landscape = usePad && !portrait;
-    if (!usePad) {
+    if (!usePad && tplOn) {
+      /* a computer: the picture, and under it the keyboard template at the picture's width; both on the screen where
+         the window is tall enough, else the picture stays a fair size and the card goes below, to scroll to */
+      const H0 = innerHeight, big = Math.min(W - 16, H0 * 4 / 3);
+      sw = Math.max(Math.min(big, 560), Math.min(big, (H0 - 26) / (0.75 + tplRatio)));
+      tplBox.style.width = sw + "px";
+      if (Math.abs(sw - tplDrawnAt) > 24) { T.draw(); tplDrawnAt = sw; tplRatio = tplMeasure(); }
+      sh_ = sw * 3 / 4;
+      const th = sw * tplRatio, tot = sh_ + 10 + th;
+      sx = (W - sw) / 2; sy = Math.max(6, (H0 - tot) / 2);
+      Object.assign(tplBox.style, { left: sx + "px", top: (sy + sh_ + 10) + "px" });
+      let bottom = sy + tot + 8;
+      book.className = sx >= 200 ? "side" : "bar";
+      if (sx >= 200) Object.assign(book.style, { left: Math.max(16, sx - 190) + "px", top: (sy + Math.min(70, sh_ * .12)) + "px", bottom: "" });
+      else { Object.assign(book.style, { left: "50%", top: bottom + "px", bottom: "" }); bottom += 44; }
+      app.style.height = Math.max(H0, bottom) + "px";
+    } else if (!usePad) {
+      app.style.height = "";
       sw = Math.min(W, H * 4 / 3); sh_ = sw * 3 / 4; sx = (W - sw) / 2; sy = (H - sh_) / 2;
+      book.className = "bar"; Object.assign(book.style, { left: "50%", top: "", bottom: "10px" });
     } else if (portrait) {
       sw = W; sh_ = sw * 3 / 4;
       if (sh_ > H * 0.58) { sh_ = H * 0.58; sw = sh_ * 4 / 3; }
@@ -215,10 +256,10 @@
     if (e.metaKey) return;
     if (GRAB.test(e.code) || (e.ctrlKey && /Key[A-Z]/.test(e.code) && !/Key[CVX]/.test(e.code))) e.preventDefault();
     if (e.repeat && !EXT[e.code] && e.code !== "Backspace") { return; }
-    keyDown(e.code, e.key, e.ctrlKey);
+    keyDown(e.code, e.key, e.ctrlKey); tplKey(e.code, true);
     if (audio && audio.state !== "running") audio.resume();
   });
-  addEventListener("keyup", (e) => { if (started && e.target !== $("typein")) keyUp(e.code); });
+  addEventListener("keyup", (e) => { tplKey(e.code, false); if (started && e.target !== $("typein")) keyUp(e.code); });
   addEventListener("blur", () => { if (sp) for (let i = 0; i < 128; i++) u8[sh("keys") + i] = 0; });
 
   /* ---- the phone's own keyboard, for typing on the Dandy PC ---- */
@@ -304,6 +345,10 @@
   function uiState(ui) {
     if (ui === lastUi) return;
     lastUi = ui;
+    if (tplOn) {          // the card for what is on the screen: the opening scene and its games, the living room, the Dandy PC
+      const want = ui & 0x200 ? (ui & 2 ? "pc" : "room") : ui & 0x100 ? "scene" : "";
+      if (want && want !== tplWant) { tplWant = want; T.turn(want); }
+    }
     const L = layoutFor(ui);
     $("dpad").style.display = L.dpad ? "" : "none";
     const game = (ui & 0x100) && !(ui & 128) && (ui & (2 | 4 | 8));
@@ -313,7 +358,7 @@
     // in landscape the keys go half to each side of the picture; the d-pad and the action
     // buttons sit under them
     // the tool buttons go after the keys; the Dandy PC has its own "type" button instead of the keyboard one
-    const tl = [(ui & 0x200) && (ui & 2) ? null : $("kbd"), $("allkeys"), $("full")].filter((b) => b && b.style.display !== "none");
+    const tl = [(ui & 0x200) && (ui & 2) ? null : $("kbd"), $("allkeys"), $("full"), $("mbtn")].filter((b) => b && b.style.display !== "none");
     if ((ui & 0x200) && (ui & 2)) $("tools").appendChild($("kbd"));
     if (landscape) {
       const H = app.clientHeight;
@@ -401,7 +446,7 @@
   if (!touch) { $("kbd").style.display = "none"; }
   $("fullbtn").addEventListener("click", () => { const el = $("app"); (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); });
   $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons";
-  $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
+  $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn || !started; tplShow(!touchOn); book.hidden = false; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
   document.addEventListener("visibilitychange", () => { if (audio && !document.hidden && audio.state !== "running") audio.resume(); });
 
   /* ---- files the program writes: the letter (print it), a screenshot (save it), its settings ---- */
