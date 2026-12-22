@@ -274,7 +274,7 @@
   // a button is [label, key code, extra]: hold buttons press while touched, the rest tap
   const K = (l, c, x) => ({ l, c, x: x || "" });
   const TITLE = [K("ENTER<small>go in</small>", "Enter", "go"), K("F<small>fire</small>", "KeyF"), K("G<small>aim</small>", "KeyG"), K("R<small>rescue</small>", "KeyR"),
-    K("D<small>car race</small>", "KeyD"), K("B<small>boat race</small>", "KeyB"), K("M<small>music</small>", "KeyM"), K("S<small>saver</small>", "KeyS"),
+    K("K<small>Katmai</small>", "KeyK"), K("D<small>car race</small>", "KeyD"), K("B<small>boat race</small>", "KeyB"), K("M<small>music</small>", "KeyM"), K("S<small>saver</small>", "KeyS"),
     K("O<small>keys</small>", "KeyO"), K("C<small>tree</small>", "KeyC"), K("A<small>aurora</small>", "KeyA"), K("X<small>no fireworks</small>", "KeyX"), K("T<small>text</small>", "KeyT")];
   function layoutFor(ui) {
     if (ui & 0x100) {
@@ -285,7 +285,7 @@
       if (ui & 8) return { dpad: 1, act: [K("COOKIE", "Space")], ctx: [K("K<small>stop</small>", "KeyK"), K("ENTER<small>go in</small>", "Enter", "go")] };
       if (ui & 16) return { dpad: 0, act: [K("FIRE", "Space")], ctx: [K("G<small>stop aiming</small>", "KeyG"), K("F", "KeyF"), K("ENTER<small>go in</small>", "Enter", "go")], note: "tap the sky to send a rocket" };
       const c = TITLE.slice();
-      if (ui & 64) c.splice(1, 0, K("K<small>play as Katmai!</small>", "KeyK", "on"));
+      if (ui & 64) c.splice(c.findIndex((b) => b.c === "KeyK"), 1), c.splice(1, 0, K("K<small>play as Katmai!</small>", "KeyK", "on"));
       return { dpad: 0, act: [], ctx: c };
     }
     if (ui & 0x200) {
