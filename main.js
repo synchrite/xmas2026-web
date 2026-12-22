@@ -399,6 +399,7 @@
   if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("full").style.display = "none";
   if (!touch) { $("kbd").style.display = "none"; }
   $("fullbtn").addEventListener("click", () => { const el = $("app"); (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); });
+  $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons";
   $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
   document.addEventListener("visibilitychange", () => { if (audio && !document.hidden && audio.state !== "running") audio.resume(); });
 

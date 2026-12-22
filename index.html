@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <title>XMAS 2026</title>
-<link rel="stylesheet" href="style.css?v=2026-12-21.1555.eb3c81b">
+<link rel="stylesheet" href="style.css?v=2026-12-21.1650.1a95f48">
 </head>
 <body>
 <div id="app">
@@ -37,24 +37,475 @@
   <p>An interactive Merry Christmas made for a Pentium with a Sound Blaster, ported to run natively in your browser:
   the same program, compiled to WebAssembly, with its FM music played on an emulated OPL3 chip and its voice from the real
   SBTALKER, running live on a little emulated PC, so Dr. Sbaitso can say anything. On a phone, use the buttons beside or under the picture; tap the picture to click.</p>
-  <table>
-  <tr><th colspan="2">The opening scene (only Enter goes inside)</th></tr>
-  <tr><td>D</td><td>Car race along the waterfront: &rarr; go, &larr; slow, &uarr; &darr; change lane. D again quits.</td></tr>
-  <tr><td>B</td><td>Boat race: choose with &larr; &rarr; then Space; Space is turbo, &uarr; &darr; tip the nose in the air, Z rolls. B quits.</td></tr>
-  <tr><td>R</td><td>Saucer rescue: arrows fly, hover over a roof to beam people up, Space fires, Z lobs a mortar. R quits.</td></tr>
-  <tr><td>G</td><td>Aim fireworks: tap or click to send a rocket there; hit the moon, Santa or the plane.</td></tr>
-  <tr><td>K</td><td>When the sleigh has come down: play as Katmai the cat (arrows fly, Space drops cookies).</td></tr>
-  <tr><td>F&nbsp;X</td><td>Fireworks now / fireworks off. &nbsp;M next song, S screen saver, C tree, A aurora, T text, O list of keys.</td></tr>
-  <tr><th colspan="2">Inside</th></tr>
-  <tr><td></td><td>Tap or click everything. C the Dandy PC, D the stereo, T the tapes, Esc the menu. On the game console: arrows, Z, X, Enter.</td></tr>
-  </table>
+  <h2>Playing on a phone</h2>
+  <p>Tap <b>TAP TO START</b> with the sound up. Turn the phone sideways for the biggest picture; upright, the picture sits at the
+  top and the buttons below it, and the page lays itself out again whenever you turn the phone, even in the middle of a game.
+  A tap on the picture is a mouse click, and a finger held down and moved drags the pointer.
+  The buttons change with what is on the screen: in the opening scene there is one for each key (<b>ENTER</b> goes inside,
+  <b>F</b> fireworks, <b>G</b> aim, <b>R</b> rescue, <b>D</b> and <b>B</b> races, <b>M</b> music and the rest); inside, <b>ESC</b> menu,
+  <b>C</b> Dandy PC, <b>D</b> stereo and <b>T</b> tapes; on the Dandy PC, <b>&#9000; type</b> brings up the phone's keyboard, with
+  F-keys and page keys beside it. In the games the round <b>thumb stick</b> on the left steers in eight directions (slide your thumb
+  round it, let go to stop), and the big buttons on the right are the action keys: <b>FIRE</b> and <b>MORTAR</b> in the saucer rescue,
+  <b>TURBO</b> and <b>ROLL</b> in the boat race, <b>COOKIE</b> for Katmai, <b>Z</b>, <b>X</b> and <b>START</b> on the game console.
+  <b>KEYS</b> opens every key, for anything else, and <b>&#x26F6;</b> goes full screen where the phone allows it.</p>
   <p><button id="fullbtn">Full screen</button> <button id="touchbtn">Show the touch buttons</button></p>
   <p><button id="printbtn" disabled>Print the letter</button> <span id="printmsg">Write a letter on the Dandy PC and choose Print: the browser's print window opens (Save as PDF works too).</span></p>
   <iframe id="printframe" title="letter"></iframe>
+  <div class="help">
+<!-- manual -->
+<h2>1. System requirements</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>Pentium 200 MHz</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>32 MB RAM</td>
+</tr>
+<tr>
+<td>Operating system</td>
+<td>MS-DOS 6.2</td>
+</tr>
+<tr>
+<td>Media</td>
+<td>One 1.44 MB floppy disk (a second disk is optional)</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>VESA SVGA, 800×600, 256 colours (VGA and EGA modes also provided)</td>
+</tr>
+<tr>
+<td>Sound</td>
+<td>Sound Blaster 16 or compatible; optional MPU-401 MIDI synth (SC-55, MT-32, XG)</td>
+</tr>
+<tr>
+<td>Input</td>
+<td>Mouse and keyboard (keyboard alone also works)</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Starting the program</h2>
+<h3>2.1 In a web browser</h3>
+<ol>
+<li>Open https://synchrite.github.io/xmas2026/.</li>
+<li>Tap or click <strong>TAP TO START</strong>. Sound begins only after this tap.</li>
+<li>Wait about 30 seconds while the floppy loads.</li>
+</ol>
+<p>On a phone, use the buttons under the picture. A game pad appears for the games.</p>
+<h3>2.2 On a real PC</h3>
+<ol>
+<li>Download <a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG"><code>XMAS2026.IMG</code></a> and write it to a 1.44 MB floppy
+   (Rufus, WinImage or <code>dd</code>).</li>
+<li>Boot DOS, insert the disk, type <code>A:</code> then <code>XMAS</code>.</li>
+<li>Optional: run <code>INSTALL.BAT</code> to copy the program to <code>C:\XMAS2026</code>.</li>
+<li>The first start opens the setup screen. Choose video mode, sound card and music device.</li>
+</ol>
+<h3>2.3 Command-line switches</h3>
+<table>
+<thead>
+<tr>
+<th>Switch</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>XMAS /SETUP</code></td>
+<td>Reopen the setup screen</td>
+</tr>
+<tr>
+<td><code>XMAS /S</code></td>
+<td>Screen-saver mode: any key or mouse movement exits</td>
+</tr>
+<tr>
+<td><code>XMAS /SCRIPT file</code></td>
+<td>Play timed input from a file and save screenshots (testing)</td>
+</tr>
+<tr>
+<td><code>XMAS /PERF</code></td>
+<td>Write frame timings to <code>PERF.CSV</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>XMAS.SCR</code> on the disk runs the program as a Windows 95/98 screen saver.</p>
+<h2>3. The opening scene</h2>
+<p>The waterfront plays on its own with music, Santa's sleigh, boats, traffic, an aurora,
+stars and fireworks from the Space Needle.</p>
+<p><strong>Press Enter to go inside.</strong> Nothing else leaves this scene.</p>
+<h3>3.1 Scene keys</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enter</td>
+<td>Go inside</td>
+</tr>
+<tr>
+<td>F</td>
+<td>Fireworks now</td>
+</tr>
+<tr>
+<td>X</td>
+<td>Fireworks off</td>
+</tr>
+<tr>
+<td>M</td>
+<td>Next song</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Screen saver</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Tree on / off</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Aurora on / off</td>
+</tr>
+<tr>
+<td>T</td>
+<td>Text on / off</td>
+</tr>
+<tr>
+<td>O</td>
+<td>Show all keys on screen</td>
+</tr>
+</tbody>
+</table>
+<h3>3.2 Games in the opening scene</h3>
+<p>Press the key again to quit a game.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Game</th>
+<th>Controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G</td>
+<td>Aim fireworks</td>
+<td>Mouse aims; click or Space fires. Hit the moon, Santa or the plane</td>
+</tr>
+<tr>
+<td>R</td>
+<td>Saucer rescue</td>
+<td>Arrows fly; hover over a roof to beam people up; Space fires; Z, Ctrl or right-click lobs a mortar. 4 levels</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Car race</td>
+<td>→ faster, ← slower, ↑ ↓ change lane. 3 heats</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Boat race</td>
+<td>← → choose a boat, Space to start. Space turbo, ↑ ↓ tilt in the air, Z roll. 3 heats</td>
+</tr>
+<tr>
+<td>K</td>
+<td>Play as Katmai the cat</td>
+<td>Available after fireworks scatter all six reindeer. Arrows fly; collect Santa and the sleigh, then Space drops cookies on each hidden reindeer</td>
+</tr>
+</tbody>
+</table>
+<h2>4. The living room</h2>
+<p>Click anything. The pointer changes to a hand over things that respond.</p>
+<h3>4.1 Room keys</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C</td>
+<td>Dandy PC</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Cassette deck</td>
+</tr>
+<tr>
+<td>T</td>
+<td>Tape rack</td>
+</tr>
+<tr>
+<td>Esc / F10</td>
+<td>Close a close-up, or open the menu</td>
+</tr>
+</tbody>
+</table>
+<h3>4.2 Things to click</h3>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fireplace</td>
+<td>Stoke the fire</td>
+</tr>
+<tr>
+<td>Window</td>
+<td>Open the sashes; snow blows in</td>
+</tr>
+<tr>
+<td>Tree</td>
+<td>Change the lights; each ornament does something</td>
+</tr>
+<tr>
+<td>Treetop star</td>
+<td>Lights, and a faster tape tempo</td>
+</tr>
+<tr>
+<td>Wall cards and pictures</td>
+<td>Knock down; click on the floor to hang back up</td>
+</tr>
+<tr>
+<td>TV</td>
+<td>Change channel (28 channels)</td>
+</tr>
+<tr>
+<td>Game console and controller</td>
+<td>Power on; play</td>
+</tr>
+<tr>
+<td>Presents</td>
+<td>Open: the Dandy PC, the SANTA BRO cartridge, cat treats, a surprise</td>
+</tr>
+<tr>
+<td>The cat</td>
+<td>Wake her; she can be fed, dressed and sent into the box</td>
+</tr>
+</tbody>
+</table>
+<h3>4.3 Cassette deck and tapes</h3>
+<ul>
+<li><strong>T</strong> opens the rack. Click a tape to load it.</li>
+<li><strong>D</strong> opens the deck: Play, Pause, Stop, Rewind, Fast-forward, Eject; bass, treble, balance and
+  volume knobs.</li>
+<li>The tape's insert card lists its tracks. Click a title to wind to it.</li>
+<li>A tape turns over by itself at the end of a side.</li>
+<li>The XMAS TALK tape speaks; its words appear on the Dandy PC's screen.</li>
+</ul>
+<h3>4.4 Game console (4-in-1 cartridge)</h3>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SANTA BRO</td>
+<td>Platformer, 10 levels. Keys 1–9, 0 on a title card choose a level</td>
+</tr>
+<tr>
+<td>Catch the Presents</td>
+<td>Cannot be lost</td>
+</tr>
+<tr>
+<td>Build a Snowman</td>
+<td>Cannot be lost</td>
+</tr>
+<tr>
+<td>Jingle Keys</td>
+<td>Cannot be lost</td>
+</tr>
+</tbody>
+</table>
+<p>Controls: arrows, Z, X, Enter. Enter pauses.</p>
+<h2>5. The Dandy PC</h2>
+<p>Open it from its present under the tree, then click it or press <strong>C</strong>. All keys on the
+drawn keyboard can be clicked. Esc or the power button closes it.</p>
+<h3>5.1 Disks</h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Disk</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Poems</td>
+<td>Five poems, read aloud by Dr. Sbaitso</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Stories</td>
+<td>Three stories, read aloud</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Dandy Paint</td>
+<td>Paint with the mouse. <code>[</code> <code>]</code> change the brush</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Sing with Dr. Sbaitso</td>
+<td>Sing-alongs, with the words highlighted</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Letter to Santa</td>
+<td>Type a letter. F2 prints, F3 mails it, F4 switches to a letter to anyone</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Zak McSanta</td>
+<td>Point-and-click adventure for young children</td>
+</tr>
+<tr>
+<td>I</td>
+<td>Import</td>
+<td>Load extra content from a disk into memory (see 5.3)</td>
+</tr>
+<tr>
+<td>M</td>
+<td>Manual</td>
+<td>The machine's owner's manual</td>
+</tr>
+</tbody>
+</table>
+<p>While a poem or story is read, <strong>S</strong> stops or restarts the voice.</p>
+<h3>5.2 Printing</h3>
+<ul>
+<li>On a real PC the letter goes to LPT1 and is saved as <code>LETTER.TXT</code>.</li>
+<li>In the browser, <strong>Print</strong> opens the browser's print window (or Save as PDF).</li>
+</ul>
+<h3>5.3 Importing content</h3>
+<p>Press <strong>I</strong>, insert a content disk, choose <strong>A</strong>, <strong>B</strong> or <strong>F</strong> (current folder).
+Loaded items stay in memory until the program exits.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.MOD</code></td>
+<td>ProTracker music</td>
+</tr>
+<tr>
+<td><code>.MID</code></td>
+<td>MIDI music</td>
+</tr>
+<tr>
+<td><code>GIFT2.DAT</code></td>
+<td>The optional second music disk (<code>DANDYADD.IMG</code>)</td>
+</tr>
+<tr>
+<td><code>.DTV</code></td>
+<td>Animations for the living-room TV</td>
+</tr>
+<tr>
+<td><code>.DGA</code></td>
+<td>Adventure games for the Dandy PC</td>
+</tr>
+</tbody>
+</table>
+<p>Details: <a href="https://github.com/synchrite/xmas2026/blob/xmas-program/docs/CONTENT_IMPORT.md">docs/CONTENT_IMPORT.md</a>.</p>
+<h2>6. Menu and settings</h2>
+<p><strong>Esc</strong> (or F10) opens the menu. Arrow keys and Enter, or the mouse.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graphics mode</td>
+<td>SVGA 800×600, VGA 320×200, EGA 640×350</td>
+</tr>
+<tr>
+<td>Sound</td>
+<td>Sound Blaster port, IRQ and DMA; tape music on FM, General MIDI (SC-55), MT-32 or XG</td>
+</tr>
+<tr>
+<td>Mouse</td>
+<td>Mouse driver, or arrow keys with Enter/Space to click</td>
+</tr>
+<tr>
+<td>Screenshot</td>
+<td>Saves <code>XMASnnnn.BMP</code></td>
+</tr>
+<tr>
+<td>Reset / Quit</td>
+<td>Restart or exit</td>
+</tr>
+</tbody>
+</table>
+<p>Settings are saved in <code>XMAS.CFG</code> next to the program.</p>
+<h2>7. Other pages</h2>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://synchrite.github.io/xmas2026/player.html">Song player</a></td>
+<td>Play every tape in the browser</td>
+</tr>
+<tr>
+<td><a href="https://synchrite.github.io/xmas2026/tunes.html">Tune test</a></td>
+<td>Hear tunes on AdLib, Sound Blaster, SC-55 or MT-32</td>
+</tr>
+<tr>
+<td><a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG">Disk image</a></td>
+<td>The 1.44 MB floppy</td>
+</tr>
+<tr>
+<td><a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG">Second disk</a></td>
+<td>Optional extra tunes and content</td>
+</tr>
+</tbody>
+</table>
+<h2>8. Building from source</h2>
+<p>Requires DJGPP (<code>C:\djgpp</code>) and Python 3 with Pillow and numpy.</p>
+<pre><code class="language-sh">sh build.sh              # convert art and compile
+sh build.sh --no-assets  # compile only
+</code></pre>
+<p>Output goes to <code>dist/</code>, and the web version to <code>docs/</code>. Full specification:
+<a href="https://github.com/synchrite/xmas2026/blob/xmas-program/docs/SPEC.md">docs/SPEC.md</a>.</p>
+<!-- /manual -->
+  </div>
   <p class="build">Source: branch <a href="https://github.com/synchrite/xmas2026/tree/html5-port/web">html5-port</a> of synchrite/xmas2026.
   FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
   The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
 </div>
-<script src="main.js?v=2026-12-21.1555.eb3c81b"></script>
+<script src="main.js?v=2026-12-21.1650.1a95f48"></script>
 </body>
 </html>

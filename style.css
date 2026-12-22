@@ -60,3 +60,18 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 #about a { color: #ffcf6a; }
 #hint.big { font-size: 15px; color: #ffcf6a; }
 #hint { position: absolute; left: 0; right: 0; bottom: 186px; text-align: center; font-size: 12px; color: #8a7458; pointer-events: none; }
+#about h2 { font-size: 16px; color: #ffcf6a; margin: 18px 0 6px; }
+/* the operator's manual (README.md, put in by tools/readme_page.py) */
+.help { text-align: left; overflow-wrap: anywhere; }
+.help h2 { font-size: 16px; color: #ffcf6a; margin: 18px 0 6px; }
+.help h3 { font-size: 14px; color: #f0d9a8; margin: 14px 0 4px; }
+.help p, .help li { font-size: 14px; line-height: 1.5; }
+.help ol, .help ul { padding-left: 1.6em; } .help ol { list-style: decimal; } .help ul { list-style: disc; }
+.help hr { display: none; }
+.help code, .help pre { background: #2a1c12; color: #f0d9a8; padding: 1px 4px; }
+.help pre { padding: 8px; overflow-x: auto; white-space: pre-wrap; }
+.help table { display: block; overflow-x: auto; max-width: 100%; border-collapse: collapse; font-size: 14px; }
+.help th { text-align: left; color: #ffcf6a; padding: 10px 0 4px; }
+.help td { padding: 3px 8px; vertical-align: top; border-top: 1px solid #3a2e22; }
+#about .help td:first-child { white-space: nowrap; color: #ffcf6a; width: auto; text-align: left; }
+#about img { max-width: 100%; }
