@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <title>XMAS 2026</title>
-<link rel="stylesheet" href="style.css?v=2026-12-22.1237.a732948">
+<link rel="stylesheet" href="style.css?v=2026-12-23.0249.9065e5b">
 </head>
 <body>
 <div id="app">
@@ -76,11 +76,11 @@
 </tr>
 <tr>
 <td>Operating system</td>
-<td>MS-DOS 6.2</td>
+<td>MS-DOS 6.2, or none: disk 2 boots FreeDOS</td>
 </tr>
 <tr>
 <td>Media</td>
-<td>One 1.44 MB floppy disk (a second disk is optional)</td>
+<td>One 1.44 MB floppy disk; disk 2 (optional) is a boot disk with extra tunes</td>
 </tr>
 <tr>
 <td>Video</td>
@@ -108,7 +108,9 @@
 <ol>
 <li>Download <a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG"><code>XMAS2026.IMG</code></a> and write it to a 1.44 MB floppy
    (Rufus, WinImage or <code>dd</code>).</li>
-<li>Boot DOS, insert the disk, type <code>A:</code> then <code>XMAS</code>.</li>
+<li>Boot DOS, insert the disk, type <code>A:</code> then <code>XMAS</code>.
+   Without DOS: write <a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG"><code>DANDYADD.IMG</code></a> to a second floppy and start the computer from it (disk 2). It loads FreeDOS, memory and mouse drivers, asks for disk 1 and runs it
+   (from B: by itself on a two-drive machine). Sound settings are the <code>SET BLASTER</code> line in its <code>AUTOEXEC.BAT</code>.</li>
 <li>Optional: run <code>INSTALL.BAT</code> to copy the program to <code>C:\XMAS2026</code>.</li>
 <li>The first start opens the setup screen. Choose video mode, sound card and music device.</li>
 </ol>
@@ -206,7 +208,7 @@ sleigh is coming down after K, nor while the closing camera show is on its way o
 <tr>
 <td>G</td>
 <td>Aim fireworks</td>
-<td>Mouse aims; click or Space fires. Hit the moon or the plane. A rocket on a reindeer scares it off to its own hiding place; Santa only ducks. When the last reindeer goes, the sleigh glides away into the side of Mt Rainier and Santa parachutes onto a Christmas boat</td>
+<td>Mouse aims; click or Space fires. Hit the moon or the plane. A rocket bursting anywhere near the team, or on the sleigh, scares off the nearest reindeer to its own hiding place. When the last reindeer goes, the sleigh glides away into the side of Mt Rainier and Santa parachutes onto a Christmas boat</td>
 </tr>
 <tr>
 <td>R</td>
@@ -226,7 +228,7 @@ sleigh is coming down after K, nor while the closing camera show is on its way o
 <tr>
 <td>K</td>
 <td>Play as Katmai the cat</td>
-<td>Sends all six reindeer off at once and crashes the sleigh into Mt Rainier, then starts. Arrows fly; collect Santa and the sleigh, then Space drops cookies on each hidden reindeer</td>
+<td>Sends all six reindeer off at once and crashes the sleigh into Mt Rainier, then starts. With the sleigh down, a flashing box asks for her: press K or click it. Arrows fly; collect Santa and the sleigh, then find each hidden reindeer (gold arrows mark them, the foot of the screen names the places left) and fly up to it or drop a cookie with Space</td>
 </tr>
 </tbody>
 </table>
@@ -436,7 +438,7 @@ Loaded items stay in memory until the program exits.</p>
 </tr>
 <tr>
 <td><code>GIFT2.DAT</code></td>
-<td>The optional second music disk (<code>DANDYADD.IMG</code>)</td>
+<td>The extra tunes on disk 2 (<code>DANDYADD.IMG</code>)</td>
 </tr>
 <tr>
 <td><code>.DTV</code></td>
@@ -505,7 +507,7 @@ Loaded items stay in memory until the program exits.</p>
 </tr>
 <tr>
 <td><a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG">Second disk</a></td>
-<td>Optional extra tunes and content</td>
+<td>FreeDOS boot disk, extra tunes and content</td>
 </tr>
 </tbody>
 </table>
@@ -522,7 +524,7 @@ sh build.sh --no-assets  # compile only
   FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
   The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
 </div></aside>
-<script src="template.js?v=2026-12-22.1237.a732948"></script>
-<script src="main.js?v=2026-12-22.1237.a732948"></script>
+<script src="template.js?v=2026-12-23.0249.9065e5b"></script>
+<script src="main.js?v=2026-12-23.0249.9065e5b"></script>
 </body>
 </html>
