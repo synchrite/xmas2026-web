@@ -328,6 +328,8 @@
       if (ui & 16) return { dpad: 0, act: [K("FIRE", "Space")], ctx: [K("G<small>stop aiming</small>", "KeyG"), K("F", "KeyF"), K("ENTER<small>go in</small>", "Enter", "go")], note: "tap the sky to send a rocket" };
       const c = TITLE.slice();
       if (ui & 64) c.splice(c.findIndex((b) => b.c === "KeyK"), 1), c.splice(1, 0, K("K<small>play as Katmai!</small>", "KeyK", "on"));
+      const w = (ui >> 16) & 0xff;            // a game key waiting for the camera (GET READY!): its button lights, again calls it off
+      if (w) { const i = c.findIndex((b) => b.c === "Key" + String.fromCharCode(w).toUpperCase()); if (i >= 0) c[i] = K(c[i].c.slice(3) + "<small>get ready&hellip;</small>", c[i].c, "on"); }
       return { dpad: 0, act: [], ctx: c };
     }
     if (ui & 0x200) {
