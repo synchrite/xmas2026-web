@@ -58,7 +58,7 @@
   /* ---- shared memory and the program's WebShared block (web/web_plat.c) ---- */
   let memory, i32, u8, sp = 0, worker, audio, started = false;
   const S = { screen: 0, w: 1, h: 2, serial: 3, mode: 4, pal: 5, mx: 6, my: 7, buttons: 8, press0: 9, press1: 10, rel0: 11, rel1: 12,
-              kqHead: 13, kqTail: 14, kq: 15, keys: 16, ring: 17, ringW: 18, ringR: 19, ringFrames: 20, rate: 21, wake: 22, quit: 23, ui: 24, fmWrites: 25, busy: 26, hits: 27 };
+              kqHead: 13, kqTail: 14, kq: 15, keys: 16, ring: 17, ringW: 18, ringR: 19, ringFrames: 20, rate: 21, wake: 22, quit: 23, ui: 24, fmWrites: 25, busy: 26, hits: 27, beat: 28 };
   const sh = (k) => Atomics.load(i32, sp / 4 + S[k]);
   const shSet = (k, v) => Atomics.store(i32, sp / 4 + S[k], v);
   const wake = () => { if (sp) { Atomics.add(i32, sp / 4 + S.wake, 1); Atomics.notify(i32, sp / 4 + S.wake); } };
@@ -124,16 +124,16 @@
 
   /* A start that goes wrong says so, and offers to start again: no "ready" from the worker in 20 s, or the picture
      standing still for 20 s while the page is in view. */
-  let lastDraw = 0, lastRing = -1;
+  let lastBeatAt = 0, lastBeat = -1;
   function watch() {
     const t0 = performance.now();
     setInterval(() => {
       if (document.hidden || $("notice").dataset.kind === "end") return;
       const now = performance.now();
-      if (sp) { const w = sh("ringW"); if (w !== lastRing) { lastRing = w; lastDraw = now; } }     // a still screen is not a stuck program: the sound ring moves every frame
+      if (sp) { const b = sh("beat"); if (b !== lastBeat) { lastBeat = b; lastBeatAt = now; } }      // the program's own heartbeat (web_plat.c): alive whatever the picture or the sound do
       if (!sp && now - t0 > 20000) failed("The program did not start.");
-      else if (sp && lastDraw && now - lastDraw > 20000) failed("The program has stopped answering.", "stuck");
-      else if ($("notice").dataset.kind === "stuck" && now - lastDraw < 2000) { $("notice").hidden = true; $("notice").dataset.kind = ""; }
+      else if (sp && lastBeatAt && now - lastBeatAt > 20000) failed("The program has stopped answering.", "stuck");
+      else if ($("notice").dataset.kind === "stuck" && now - lastBeatAt < 2000) { $("notice").hidden = true; $("notice").dataset.kind = ""; }
     }, 2000);
   }
   function failed(html, kind) {
@@ -141,7 +141,7 @@
     notice(html, true); $("notice").dataset.kind = kind || "fail";
   }
 
-  window.__xmas = { sh: (k) => (sp ? sh(k) : null), audio: () => audio, key: tap, mem: () => memory };
+  window.__xmas = { sh: (k) => (sp ? sh(k) : null), audio: () => audio, key: tap, mem: () => memory, worker: () => worker };
   function onWorker(ev) {
     const m = ev.data;
     if (m.type === "ready") { sp = m.shared; if (audioWaiting) { audioWaiting(); audioWaiting = null; } }
@@ -167,7 +167,7 @@
     if (!sp) return;
     const serial = sh("serial"), mode = sh("mode");
     if (serial === lastSerial && mode !== 1) return;     // the intro's half-size picture changes without telling
-    lastSerial = serial; lastDraw = performance.now();
+    lastSerial = serial;
     const w = sh("w"), h = sh("h"), scr = sh("screen"), pal = sh("pal");
     if (w !== lastW || h !== lastH) {
       canvas.width = lastW = w; canvas.height = lastH = h;
