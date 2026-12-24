@@ -16,21 +16,24 @@
     startMsg.innerHTML = "This browser cannot run it here (" + why + ").<br>Open the page in Safari, Chrome or Firefox itself &mdash; not inside another app.";
     startMsg.style.fontSize = "14px";
   };
+  const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },   // private modes and locked-down browsers throw
+               set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { sessionStorage.removeItem(k); } catch (e) {} } };
   if (!self.crossOriginIsolated) {
-    const tries = +(sessionStorage.getItem("xmas-sw-tries") || 0);
+    const tries = +(ss.get("xmas-sw-tries") || 0);
     if (!("serviceWorker" in navigator) || !window.isSecureContext) { cannot("no service workers"); return; }
-    if (tries >= 2) { sessionStorage.removeItem("xmas-sw-tries"); cannot("no shared memory"); return; }
+    if (tries >= 2) { ss.del("xmas-sw-tries"); cannot("no shared memory"); return; }
     startMsg.textContent = "getting ready…";
     navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
-      sessionStorage.setItem("xmas-sw-tries", tries + 1);
+      ss.set("xmas-sw-tries", tries + 1);
       location.reload();
     }).catch((e) => { console.warn(e); cannot("service workers are switched off"); });
     return;
   }
-  sessionStorage.removeItem("xmas-sw-tries");
+  ss.del("xmas-sw-tries");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});    // keep it fresh
 
   /* ---- load everything before the tap, so the tap starts at once ---- */
+  const KEEP = /^(graphics|printer|lasttune)=/;
   const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG", "SBTALKER.EXE", "XMASCAP.DRV"];
   let wasmModule = null, data = {}, loadErr = null, ver = "?v=0";
   const loading = (async () => {
@@ -42,15 +45,20 @@
     ]);
     wasmModule = got[0];
     FILES.forEach((n, i) => (data[n] = got[i + 1]));
-    const cfg = localStorage.getItem("xmas-cfg");
-    if (cfg) data["XMAS.CFG"] = new TextEncoder().encode(cfg).buffer;
+    // settings kept between visits: graphics, printer and the last tune, put into this build's own XMAS.CFG
+    let kept = []; try { kept = (localStorage.getItem("xmas-cfg") || "").split(/\r?\n/).filter((l) => KEEP.test(l)); } catch (e) {}
+    if (kept.length) {
+      const lines = new TextDecoder().decode(data["XMAS.CFG"]).split(/\r?\n/);
+      for (const l of kept) { const k = l.split("=")[0]; const i = lines.findIndex((x) => x.split("=")[0] === k); if (i >= 0) lines[i] = l; else lines.push(l); }
+      data["XMAS.CFG"] = new TextEncoder().encode(lines.join("\n")).buffer;
+    }
   })().then(() => { startBtn.disabled = false; startMsg.textContent = touch ? "TAP TO START" : "CLICK TO START"; },
     (e) => { loadErr = e; startMsg.textContent = "Could not load: " + e.message; });
 
   /* ---- shared memory and the program's WebShared block (web/web_plat.c) ---- */
   let memory, i32, u8, sp = 0, worker, audio, started = false;
   const S = { screen: 0, w: 1, h: 2, serial: 3, mode: 4, pal: 5, mx: 6, my: 7, buttons: 8, press0: 9, press1: 10, rel0: 11, rel1: 12,
-              kqHead: 13, kqTail: 14, kq: 15, keys: 16, ring: 17, ringW: 18, ringR: 19, ringFrames: 20, rate: 21, wake: 22, quit: 23, ui: 24, fmWrites: 25, busy: 26 };
+              kqHead: 13, kqTail: 14, kq: 15, keys: 16, ring: 17, ringW: 18, ringR: 19, ringFrames: 20, rate: 21, wake: 22, quit: 23, ui: 24, fmWrites: 25, busy: 26, hits: 27 };
   const sh = (k) => Atomics.load(i32, sp / 4 + S[k]);
   const shSet = (k, v) => Atomics.store(i32, sp / 4 + S[k], v);
   const wake = () => { if (sp) { Atomics.add(i32, sp / 4 + S.wake, 1); Atomics.notify(i32, sp / 4 + S.wake); } };
@@ -65,17 +73,23 @@
       if (navigator.audioSession) navigator.audioSession.type = "playback";
       audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
       audio.resume();
+      unlock();
     } catch (e) { audio = null; }
     const worklet = audio && audio.audioWorklet ? audio.audioWorklet.addModule("audio.js" + ver) : Promise.reject();
-    memory = new WebAssembly.Memory({ initial: 1024, maximum: 4096, shared: true });
-    i32 = new Int32Array(memory.buffer); u8 = new Uint8Array(memory.buffer);
-    worker = new Worker("worker.js" + ver);
-    worker.onmessage = onWorker;
-    const args = new URLSearchParams(location.search).getAll("arg");
-    worker.postMessage({ type: "start", module: wasmModule, memory, files: data, args });
+    try {
+      memory = new WebAssembly.Memory({ initial: 1024, maximum: 4096, shared: true });
+      i32 = new Int32Array(memory.buffer); u8 = new Uint8Array(memory.buffer);
+      worker = new Worker("worker.js" + ver);
+      worker.onmessage = onWorker;
+      worker.onerror = (e) => { e.preventDefault(); failed("The program could not start" + (e.message ? ":<br><small>" + escapeHtml(e.message) + "</small>" : ".")); };
+      const args = new URLSearchParams(location.search).getAll("arg");
+      worker.postMessage({ type: "start", module: wasmModule, memory, files: data, args });
+    } catch (e) { failed("This browser could not start the program:<br><small>" + escapeHtml(String(e && e.message || e)) + "</small>"); return; }
+    watch();
+    drain();
     worklet.then(() => {
       const node = new AudioWorkletNode(audio, "xmas-card", { numberOfInputs: 0, outputChannelCount: [2] });
-      node.connect(audio.destination);
+      node.connect(audio.destination); workletOn = true;
       const send = () => node.port.postMessage({ memory, ring: sh("ring"), frames: sh("ringFrames"), rate: sh("rate") || 22050,
                                                  wIdx: sp / 4 + S.ringW, rIdx: sp / 4 + S.ringR });
       if (sp) send(); else audioWaiting = send;
@@ -85,7 +99,47 @@
     fit();
     requestAnimationFrame(draw);
   }
-  let audioWaiting = null;
+  let audioWaiting = null, workletOn = false;
+
+  /* iOS lets sound out only from a finger's touch: a silent clip on the start tap, and the context woken again on
+     every finger-up as well as finger-down */
+  function unlock() {
+    try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch (e) {}
+  }
+  const wakeSound = () => { if (audio && audio.state !== "running") { audio.resume().catch(() => {}); unlock(); } };
+  addEventListener("pointerup", wakeSound, true); addEventListener("touchend", wakeSound, true);
+
+  /* With no sound (no worklet, or the context still asleep) nothing takes the mixed sound away, and the program's music
+     clock, which counts what has been played, would stand still with everything that keeps time by it.  Take it
+     away here at the real rate instead, while the worklet is not doing it. */
+  function drain() {
+    let last = performance.now();
+    setInterval(() => {
+      const now = performance.now(), dt = now - last; last = now;
+      if (!sp || (workletOn && audio && audio.state === "running")) return;
+      const w = sh("ringW"), r = sh("ringR"), n = Math.min(w - r, Math.round((sh("rate") || 22050) * dt / 1000));
+      if (n > 0) { shSet("ringR", r + n); wake(); }
+    }, 25);
+  }
+
+  /* A start that goes wrong says so, and offers to start again: no "ready" from the worker in 20 s, or the picture
+     standing still for 20 s while the page is in view. */
+  let lastDraw = 0, lastRing = -1;
+  function watch() {
+    const t0 = performance.now();
+    setInterval(() => {
+      if (document.hidden || $("notice").dataset.kind === "end") return;
+      const now = performance.now();
+      if (sp) { const w = sh("ringW"); if (w !== lastRing) { lastRing = w; lastDraw = now; } }     // a still screen is not a stuck program: the sound ring moves every frame
+      if (!sp && now - t0 > 20000) failed("The program did not start.");
+      else if (sp && lastDraw && now - lastDraw > 20000) failed("The program has stopped answering.", "stuck");
+      else if ($("notice").dataset.kind === "stuck" && now - lastDraw < 2000) { $("notice").hidden = true; $("notice").dataset.kind = ""; }
+    }, 2000);
+  }
+  function failed(html, kind) {
+    if (!$("notice").hidden && $("notice").dataset.kind === "end") return;
+    notice(html, true); $("notice").dataset.kind = kind || "fail";
+  }
 
   window.__xmas = { sh: (k) => (sp ? sh(k) : null), audio: () => audio, key: tap, mem: () => memory };
   function onWorker(ev) {
@@ -94,7 +148,7 @@
     else if (m.type === "file") onFile(m.name, m.data);
     else if (m.type === "event") { if (m.kind === 1) goodbye(); else if (m.kind === 2) location.reload(); }
     else if (m.type === "exit") goodbye();
-    else if (m.type === "crash") notice("Something went wrong inside the program:<br><small>" + escapeHtml(m.message.split("\n")[0]) + "</small>", true);
+    else if (m.type === "crash") failed("Something went wrong inside the program:<br><small>" + escapeHtml(m.message.split("\n")[0]) + "</small>");
     else if (m.type === "log") { if (/^XMAS 2026|error|fatal/i.test(m.line)) console.log(m.line); }
   }
   function escapeHtml(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
@@ -104,7 +158,7 @@
     n.hidden = false;
     if (restart) $("again").onclick = () => location.reload();
   }
-  function goodbye() { if (audio) audio.suspend(); notice("<b>MERRY CHRISTMAS 2026</b><br>Thank you for visiting.", true); }
+  function goodbye() { if (audio) audio.suspend(); notice("<b>MERRY CHRISTMAS 2026</b><br>Thank you for visiting.", true); $("notice").dataset.kind = "end"; }
 
   /* ---- the screen ---- */
   let lastSerial = -1, img = null, lut = new Uint32Array(256), lastW = 0, lastH = 0;
@@ -113,7 +167,7 @@
     if (!sp) return;
     const serial = sh("serial"), mode = sh("mode");
     if (serial === lastSerial && mode !== 1) return;     // the intro's half-size picture changes without telling
-    lastSerial = serial;
+    lastSerial = serial; lastDraw = performance.now();
     const w = sh("w"), h = sh("h"), scr = sh("screen"), pal = sh("pal");
     if (w !== lastW || h !== lastH) {
       canvas.width = lastW = w; canvas.height = lastH = h;
@@ -132,6 +186,8 @@
      DOS site's own drawing): its bands choose a card, and it turns by itself to what is on the screen.  The manual
      (README.md, between the manual marks) is shut until the red book, the bar or MANUAL opens it; the book, the
      cross or Esc shuts it.  On a phone the touch buttons are the controls and the manual fills the screen. */
+  const disks = $("disks");
+  let typing = false;
   const T = window.xmasTemplate, tplBox = $("tpl"), tplSvg = $("tplkbd"), book = $("mbook"), manual = $("manual");
   let tplOn = false, tplRatio = 0.42, tplDrawnAt = 0, tplWant = "";
   function tplMeasure() { const v = (tplSvg.getAttribute("viewBox") || "0 0 248 104").split(/\s+/).map(Number); return v[3] / v[2]; }
@@ -140,7 +196,7 @@
   function tplKey(code, on) { if (tplOn && code) tplSvg.querySelectorAll('g[data-c="' + code + '"]').forEach((g) => g.classList.toggle("dn", on)); }
   function manualShow(on) {
     manual.toggleAttribute("data-open", on); book.setAttribute("aria-expanded", on);
-    if (on) manual.focus({ preventScroll: true }); else if (manual.contains(document.activeElement)) document.activeElement.blur();
+    if (on) manual.focus({ preventScroll: true }); else if (manual.contains(document.activeElement) || document.activeElement === manual) document.activeElement.blur();
   }
   book.addEventListener("click", () => manualShow(!manual.hasAttribute("data-open")));
   $("mclose").addEventListener("click", () => manualShow(false));
@@ -169,28 +225,43 @@
       sx = (W - sw) / 2; sy = Math.max(6, (H0 - tot) / 2);
       Object.assign(tplBox.style, { left: sx + "px", top: (sy + sh_ + 10) + "px" });
       let bottom = sy + tot + 8;
+      Object.assign(disks.style, { left: "50%", top: bottom + "px", bottom: "", display: "" }); bottom += 26;
       book.className = sx >= 200 ? "side" : "bar";
-      if (sx >= 200) Object.assign(book.style, { left: Math.max(16, sx - 190) + "px", top: (sy + Math.min(70, sh_ * .12)) + "px", bottom: "" });
-      else { Object.assign(book.style, { left: "50%", top: bottom + "px", bottom: "" }); bottom += 44; }
+      const ps = $("printside");
+      if (sx >= 200) {
+        const bt = sy + Math.min(70, sh_ * .12);
+        Object.assign(book.style, { left: Math.max(16, sx - 190) + "px", top: bt + "px", bottom: "" });
+        ps.className = ""; Object.assign(ps.style, { left: Math.max(16, sx - 182) + "px", top: (bt + 236) + "px" });
+      } else {
+        Object.assign(book.style, { left: "50%", top: bottom + "px", bottom: "" }); bottom += 44;
+        ps.className = "bar"; Object.assign(ps.style, { left: "50%", top: bottom + "px" }); if (!ps.hidden) bottom += 46;
+      }
       app.style.height = Math.max(H0, bottom) + "px";
     } else if (!usePad) {
       app.style.height = "";
       sw = Math.min(W, H * 4 / 3); sh_ = sw * 3 / 4; sx = (W - sw) / 2; sy = (H - sh_) / 2;
       book.className = "bar"; Object.assign(book.style, { left: "50%", top: "", bottom: "10px" });
+      Object.assign(disks.style, { left: "50%", top: "", bottom: "58px", display: started ? "none" : "" });
     } else if (portrait) {
+      disks.style.display = "none";
       sw = W; sh_ = sw * 3 / 4;
       if (sh_ > H * 0.58) { sh_ = H * 0.58; sw = sh_ * 4 / 3; }
       sx = (W - sw) / 2; sy = 0;
     } else {
+      disks.style.display = "none";
       sh_ = H; sw = sh_ * 4 / 3;
       if (W - sw < 2 * 178) { sw = W - 2 * 178; sh_ = sw * 3 / 4; }
       sx = (W - sw) / 2; sy = (H - sh_) / 2;
     }
     Object.assign(stage.style, { left: sx + "px", top: sy + "px", width: sw + "px", height: sh_ + "px" });
+    if (typing) {           // under the picture when upright; sideways the phone's keyboard covers the lower half, so over its top
+      const tw = Math.min(sw - 16, 420), under = !landscape && sy + sh_ + 52 < H;
+      Object.assign($("typein").style, { left: (sx + (sw - tw) / 2) + "px", top: (under ? sy + sh_ + 6 : sy + 6) + "px", width: tw + "px" });
+    } else Object.assign($("typein").style, { left: "", top: "", width: "" });
     canvas.classList.toggle("sharp", sw >= canvas.width * 1.4);
     const dp = $("dpad"), act = $("act"), cx = $("ctx"), cx2 = $("ctx2");
     if (usePad && portrait) {
-      const top = sy + sh_ + 8;
+      const top = sy + sh_ + 8 + (typing ? 48 : 0);
       Object.assign(cx.style, { left: "8px", right: "8px", top: top + "px", width: "", maxHeight: Math.max(0, H - top - 172) + "px", justifyContent: "center" });
       cx2.style.display = "none";
       Object.assign(dp.style, { left: "16px", bottom: "22px" });
@@ -245,7 +316,7 @@
     i32[sh("kq") / 4 + (head & 63)] = c;
     shSet("kqHead", head + 1);
   }
-  function keyState(scan, down) { if (sp && scan) { u8[sh("keys") + scan] = down ? 1 : 0; } }
+  function keyState(scan, down) { if (sp && scan) { u8[sh("keys") + scan] = down ? 1 : 0; if (down) u8[sh("hits") + scan] = 1; } }
   function keyDown(code, key, ctrl) { keyState(SCAN[code], 1); pushKey(codeFor(code, key, ctrl)); wake(); }
   function keyUp(code) { keyState(SCAN[code], 0); }
 
@@ -260,10 +331,17 @@
     if (audio && audio.state !== "running") audio.resume();
   });
   addEventListener("keyup", (e) => { tplKey(e.code, false); if (started && e.target !== $("typein")) keyUp(e.code); });
-  addEventListener("blur", () => { if (sp) for (let i = 0; i < 128; i++) u8[sh("keys") + i] = 0; });
+  addEventListener("blur", () => {           // the window lost the keyboard: nothing stays held down
+    if (sp) for (let i = 0; i < 128; i++) u8[sh("keys") + i] = 0;
+    if (sp && held) { if (held & 1) Atomics.add(i32, sp / 4 + S.rel0, 1); if (held & 2) Atomics.add(i32, sp / 4 + S.rel1, 1); held = 0; shSet("buttons", 0); wake(); }
+    tplSvg.querySelectorAll("g.dn").forEach((g) => g.classList.remove("dn"));
+    document.querySelectorAll("#pad button.held").forEach((b) => b.classList.remove("held"));
+  });
 
   /* ---- the phone's own keyboard, for typing on the Dandy PC ---- */
   const typein = $("typein");
+  typein.addEventListener("focus", () => { typing = true; document.body.classList.add("typing"); fit(); });
+  typein.addEventListener("blur", () => { typing = false; document.body.classList.remove("typing"); fit(); });
   typein.addEventListener("input", (e) => {
     const t = e.inputType || "";
     if (t.startsWith("delete")) tap("Backspace");
@@ -336,7 +414,7 @@
       if (ui & 32) return { dpad: 1, act: [K("ESC", "Escape")], ctx: [K("PgUp", "PageUp"), K("PgDn", "PageDown")] };
       if (ui & 1) return { dpad: 1, act: [K("OK", "Enter"), K("ESC", "Escape")], ctx: [] };
       if (ui & 4) return { dpad: 1, act: [K("Z", "KeyZ"), K("X", "KeyX"), K("START", "Enter"), K("ESC", "Escape")], ctx: [] };
-      if (ui & 2) return { dpad: 1, act: [K("ENTER", "Enter"), K("ESC", "Escape")], ctx: [K("&#9000;<small>type</small>", "@kbd"), K("Space", "Space"), K("Bksp", "Backspace"), K("Tab", "Tab"),
+      if (ui & 2) return { dpad: 1, act: [K("ENTER", "Enter"), K("ESC", "Escape")], ctx: [K("&#9000;<small>type</small>", "@kbd"), ...(lastLetter ? [K("PRINT<small>the letter</small>", "@print", "on")] : []), K("Space", "Space"), K("Bksp", "Backspace"), K("Tab", "Tab"),
         K("F1", "F1"), K("F2<small>print</small>", "F2"), K("F3", "F3"), K("F4", "F4"), K("PgUp", "PageUp"), K("PgDn", "PageDown"), K("S<small>read aloud</small>", "KeyS"),
         K("I<small>import</small>", "KeyI"), K("A<small>floppy</small>", "KeyA")] };
       const c = [K("ESC<small>menu</small>", "Escape"), K("C<small>Dandy PC</small>", "KeyC"), K("D<small>stereo</small>", "KeyD"), K("T<small>tapes</small>", "KeyT")];
@@ -365,7 +443,7 @@
     if (landscape) {
       const H = app.clientHeight;
       $("ctx").style.maxHeight = (L.dpad ? H - 196 : H - 12) + "px";
-      $("ctx2").style.maxHeight = (L.act.length ? H - 40 - 94 * Math.ceil(L.act.length / 2) : H - 12) + "px";
+      $("ctx2").style.maxHeight = (L.act.length ? H - 14 - $("act").offsetHeight - 16 : H - 12) + "px";      // above the action buttons as they really wrap
       const half = Math.ceil((L.ctx.length + tl.length) / 2);
       fill($("ctx"), L.ctx.slice(0, half), false);
       fill($("ctx2"), L.ctx.slice(half), false);
@@ -382,6 +460,7 @@
       b.innerHTML = k.l;
       if (k.x) b.classList.add(...k.x.split(" "));
       if (k.c === "@kbd") b.addEventListener("click", () => $("kbd").click());
+      else if (k.c === "@print") b.addEventListener("click", () => { if (lastLetter) printLetter(lastLetter); });
       else if (hold) holdButton(b, k.c); else tapButton(b, k.c);
       el.appendChild(b);
     }
@@ -423,6 +502,7 @@
     pad.addEventListener("pointerdown", (e) => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch (err) {} move(e); if (audio && audio.state !== "running") audio.resume(); });
     pad.addEventListener("pointermove", (e) => { if (e.pointerId === id) move(e); });
     const end = (e) => { if (e.pointerId !== id) return; id = null; knob.style.transform = ""; set(new Set()); };
+    addEventListener("blur", () => { id = null; knob.style.transform = ""; set(new Set()); });
     pad.addEventListener("pointerup", end); pad.addEventListener("pointercancel", end); pad.addEventListener("lostpointercapture", end);
   })();
 
@@ -446,19 +526,19 @@
   });
   if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("full").style.display = "none";
   if (!touch) { $("kbd").style.display = "none"; }
-  $("fullbtn").addEventListener("click", () => { const el = $("app"); (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); });
+  $("fullbtn").addEventListener("click", () => { manualShow(false); const el = $("app"); (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); });
   $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons";
-  $("touchbtn").addEventListener("click", () => { touchOn = !touchOn; pad.hidden = !touchOn || !started; tplShow(!touchOn); book.hidden = false; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
+  $("touchbtn").addEventListener("click", () => { manualShow(false); touchOn = !touchOn; pad.hidden = !touchOn || !started; tplShow(!touchOn); book.hidden = false; $("touchbtn").textContent = touchOn ? "Hide the touch buttons" : "Show the touch buttons"; fit(); });
   document.addEventListener("visibilitychange", () => { if (audio && !document.hidden && audio.state !== "running") audio.resume(); });
 
   /* ---- files the program writes: the letter (print it), a screenshot (save it), its settings ---- */
   let lastLetter = null;
   function onFile(name, bytes) {
     if (name === "XMAS.CFG") { try { localStorage.setItem("xmas-cfg", new TextDecoder().decode(bytes)); } catch (e) {} }
-    else if (name === "LETTER.BMP") { lastLetter = bytes; $("printbtn").disabled = false; printLetter(bytes); }
+    else if (name === "LETTER.BMP") { lastLetter = bytes; $("printbtn").disabled = false; if (!touchOn) { $("printside").hidden = false; fit(); } lastUi = -1; printLetter(bytes); }
     else if (/^XMAS\d{4}\.BMP$/.test(name)) { const c = bmpToCanvas(bytes, false); if (c) c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name.replace(".BMP", ".png"); a.click(); }); }
   }
-  $("printbtn").onclick = () => { if (lastLetter) printLetter(lastLetter); };
+  $("printbtn").onclick = $("printside").onclick = () => { if (lastLetter) printLetter(lastLetter); };
   function bmpToCanvas(b, paperWhite) {
     const u32 = (o) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
     const off = u32(10), w = u32(18), h = u32(22), pal = 14 + u32(14);

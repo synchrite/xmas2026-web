@@ -217,7 +217,9 @@ onmessage = async (ev) => {
   mem = m.memory; u8 = new Uint8Array(mem.buffer); dv = new DataView(mem.buffer);
   for (const [k, v] of Object.entries(m.files)) files.set(k.toUpperCase(), new Uint8Array(v));
   if (m.args) argList = argList.concat(m.args);
-  const inst = await WebAssembly.instantiate(m.module, { env: Object.assign({ memory: mem }, env), wasi_snapshot_preview1: wasi });
+  let inst;
+  try { inst = await WebAssembly.instantiate(m.module, { env: Object.assign({ memory: mem }, env), wasi_snapshot_preview1: wasi }); }
+  catch (e) { postMessage({ type: "crash", message: "could not load the program: " + String(e && e.message || e) }); return; }
   program = inst.exports;
   const sp = program.web_shared();
   wakeIdx = sp / 4 + 22;

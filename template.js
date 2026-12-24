@@ -10,7 +10,7 @@
       KeyO: [["ALL", R], ["KEYS", R]], KeyS: [["SAVER", R]], KeyW: [["WASD", G], ["FLY", G]],
       KeyD: [["CAR", G], ["RACE", G]], KeyG: [["AIM", G]], KeyR: [["SAUCER", G]],
       KeyB: [["BOAT", G], ["RACE", G]], KeyK: [["KATMAI", G]], KeyE: [["BACK /", G], ["FRONT", G]], Tab: [["BEHIND /", G], ["IN FRONT", G]],
-      KeyZ: [["MORTAR", G]], ControlLeft: [["MORTAR", G]],
+      KeyZ: [["MORTAR", G]],
       Space: [["FIRE \u00b7 TURBO \u00b7 COOKIES \u00b7 START A BOAT", G]],
       ArrowUp: [["FLY", G], ["LANE", G]], ArrowLeft: [["SLOW", G]], ArrowRight: [["GO", G]], ArrowDown: [["LANE", G]] },
       foot: [["CLICK SANTA'S PRESENTS \u2003 ", R], ["MOUSE: AIM, BEAM \u00b7 RIGHT CLICK: MORTAR \u00b7 SAME KEY AGAIN QUITS A GAME", G]] },

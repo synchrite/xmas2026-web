@@ -129,3 +129,13 @@ body.touch #manual::after { display: none; }
 #manual #about a { color: #8a2a22; }
 #manual #about button { padding: 5px 12px; color: #f3e6c4; background: #7a1f1f; border-color: #5a1410; }
 #manual .build { opacity: 1; }
+
+/* the floppy images, always on show (not over the picture); the letter's print button beside the picture */
+#disks { position: absolute; z-index: 5; margin: 0; transform: translateX(-50%); width: max-content; max-width: 94vw; text-align: center; line-height: 1.5; font-size: 13px; color: #b9a27a; }
+#disks b { color: #d8c39a; margin-right: .5em; } #disks a { color: #ffcf6a; }
+#printside { position: absolute; z-index: 6; padding: 8px 14px; font: inherit; font-size: 14px; color: #ffcf6a; background: #2a1c12; border: 1px solid #8a6a3a; border-radius: 6px; cursor: pointer; }
+#printside.bar { transform: translateX(-50%); }
+/* the typing box: a real box right under the picture while it is open (a phone's own keyboard covers what is lower) */
+body.typing #typein { opacity: 1; z-index: 8; height: 40px; padding: 8px 10px; box-sizing: border-box; font: 16px monospace; color: #ffcf6a;
+  background: #0b0a08; border: 1px solid #7a5a30; border-radius: 6px; }
+body.typing #typein::placeholder { color: #8a7350; }

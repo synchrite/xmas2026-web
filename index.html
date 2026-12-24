@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <title>XMAS 2026</title>
-<link rel="stylesheet" href="style.css?v=2026-12-23.0431.567d5c1">
+<link rel="stylesheet" href="style.css?v=2026-12-24.1009.d5c1bea">
 </head>
 <body>
 <div id="app">
@@ -32,7 +32,9 @@
   <div id="keysheet" hidden></div>
   <div id="tpl" hidden><svg id="tplkbd" role="img" aria-label="Keyboard template: the commands printed over the keys"></svg></div>
   <button id="mbook" type="button" aria-label="Operator's manual" aria-controls="manual" aria-expanded="false"><span class="ring" aria-hidden="true"></span><small>Operator's manual</small><b>XMAS 2026</b><i>for the Dandy PC</i></button>
-  <textarea id="typein" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="typing"></textarea>
+  <button id="printside" type="button" hidden>&#128438; Print the letter</button>
+  <p id="disks"><b>Floppy images</b> <a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG">Disk 1: the program</a> &middot; <a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG">Disk 2: FreeDOS boot disk and extra tunes</a></p>
+  <textarea id="typein" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="typing" placeholder="type here: it goes to the Dandy PC" rows="1"></textarea>
 </div>
 <aside id="manual" aria-label="Operator's manual" tabindex="-1"><div class="mhead"><b>Operator's manual</b><span class="build">web build <span id="build"></span></span><button id="mclose" type="button" aria-label="Close the manual">&#10005;</button></div>
 <div id="about">
@@ -101,9 +103,10 @@
 <ol>
 <li>Open https://synchrite.github.io/xmas2026/.</li>
 <li>Tap or click <strong>TAP TO START</strong>. Sound begins only after this tap.</li>
-<li>Wait about 30 seconds while the floppy loads.</li>
+<li>Wait about 15 seconds while the floppy loads.</li>
 </ol>
 <p>On a phone, use the buttons under the picture. A game pad appears for the games.</p>
+<p>The page fits the emulated PC's speed to the computer: if the sound falls behind, the speed comes down within a few seconds (the status line then says "at speed N, fitted to this device") and goes back up when there is room. TURBO halves it by hand. <code>?speed=30000</code> in the address sets the top speed; <code>?fit=0</code> turns the fitting off.</p>
 <h3>2.2 On a real PC</h3>
 <ol>
 <li>Download <a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG"><code>XMAS2026.IMG</code></a> and write it to a 1.44 MB floppy
@@ -146,6 +149,8 @@
 <p>The waterfront plays on its own with music, Santa's sleigh, boats, traffic, an aurora,
 stars and fireworks from the Space Needle.</p>
 <p><strong>Press Enter to go inside.</strong> Nothing else leaves this scene.</p>
+<p>Click or tap anything in the picture: the tree, its star, the moon, Santa, the plane, the
+Needle, the Kingdome, the ferry, the small boats, the water, the sky. Each answers.</p>
 <h3>3.1 Scene keys</h3>
 <table>
 <thead>
@@ -213,7 +218,7 @@ sleigh is coming down after K, nor while the closing camera show is on its way o
 <tr>
 <td>R</td>
 <td>Saucer rescue</td>
-<td>Nobody shoots the sleigh. With the team flying, five elves bail out of it as it crosses the town; with the sleigh down on Mt Rainier, the elves come down with its pieces. They parachute onto roofs. The Needle's saucer flies with the arrows or W A S D; hover over a roof to beam people up. E (or Tab) takes the saucer behind the front towers or out in front of them, down to the shore and over the bay. With the sleigh down, carry the elves and pieces to the flashing pier (out in front): the elves build it again, and after the 4th lot it rises with Santa and the reindeer come home. Click (or tap): a beam to exactly that spot; Space: a beam across the whole screen the way you last flew. Right-click: a mortar shell that bursts at that spot; Z or Ctrl: a mortar lobbed upwards. 4 levels</td>
+<td>Nobody shoots the sleigh. With the team flying, five elves bail out of it as it crosses the town; with the sleigh down on Mt Rainier, the elves come down with its pieces. They parachute onto roofs. The Needle's saucer flies with the arrows or W A S D; hover over a roof to beam people up. E (or Tab) takes the saucer behind the front towers or out in front of them, down to the shore and over the bay. With the sleigh down, carry the elves and pieces to the flashing pier (out in front): the elves build it again, and after the 4th lot it rises with Santa and the reindeer come home. Click (or tap): a beam to exactly that spot; Space: a beam across the whole screen the way you last flew. Right-click: a mortar shell that bursts at that spot; Z: a mortar lobbed upwards. 4 levels</td>
 </tr>
 <tr>
 <td>D</td>
@@ -294,7 +299,7 @@ game for you.</p>
 </tr>
 <tr>
 <td>Treetop star</td>
-<td>Lights, and a faster tape tempo</td>
+<td>Star power: the lights flash in colours</td>
 </tr>
 <tr>
 <td>Wall cards and pictures</td>
@@ -524,7 +529,7 @@ sh build.sh --no-assets  # compile only
   FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
   The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
 </div></aside>
-<script src="template.js?v=2026-12-23.0431.567d5c1"></script>
-<script src="main.js?v=2026-12-23.0431.567d5c1"></script>
+<script src="template.js?v=2026-12-24.1009.d5c1bea"></script>
+<script src="main.js?v=2026-12-24.1009.d5c1bea"></script>
 </body>
 </html>
