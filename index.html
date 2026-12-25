@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://synchrite.github.io/xmas2026-web/">
 <meta property="og:image" content="https://synchrite.github.io/xmas2026-web/preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=2026-12-24.2335.bc39a44">
+<link rel="stylesheet" href="style.css?v=2026-12-25.0018.1265ca0">
 </head>
 <body>
 <div id="app">
@@ -115,6 +115,37 @@
 <li>Wait about 15 seconds while the floppy loads.</li>
 </ol>
 <p>On a phone, use the buttons under the picture. A game pad appears for the games.</p>
+<p>A game controller works too, once the page has been started and a button on it pressed:</p>
+<table>
+<thead>
+<tr>
+<th>Controller</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cross, left stick</td>
+<td>Arrow keys</td>
+</tr>
+<tr>
+<td>Right stick, right trigger</td>
+<td>Move the pointer, click</td>
+</tr>
+<tr>
+<td>A, B, X, Y</td>
+<td>Space, Z, E, fireworks (F)</td>
+</tr>
+<tr>
+<td>LB, RB, LT, left stick press</td>
+<td>Saucer rescue (R), car race or stereo (D), boat race (B), Katmai (K)</td>
+</tr>
+<tr>
+<td>Start, Back</td>
+<td>Enter, Esc</td>
+</tr>
+</tbody>
+</table>
 <p>The page fits the emulated PC's speed to the computer: if the sound falls behind, the speed comes down within a few seconds (the status line then says "at speed N, fitted to this device") and goes back up when there is room. TURBO halves it by hand. <code>?speed=30000</code> in the address sets the top speed; <code>?fit=0</code> turns the fitting off.</p>
 <h3>2.2 On a real PC</h3>
 <ol>
@@ -200,6 +231,10 @@ Needle, the Kingdome, the ferry, the small boats, the water, the sky. Each answe
 <td>Aurora on / off</td>
 </tr>
 <tr>
+<td>N</td>
+<td>Snow on / off. It falls by itself on Christmas Day</td>
+</tr>
+<tr>
 <td>T</td>
 <td>Text on / off</td>
 </tr>
@@ -251,6 +286,7 @@ sleigh is coming down after K, nor while the closing camera show is on its way o
 <p>Move the mouse and a grid of icons appears in the bottom right corner: what is on and off (a red cross), which game is running; click one for its key.
 In the games R and K, flying against either side of the screen scrolls the town that way.
 Santa now and then drops a present: click it while it falls for a bonus, before a seagull takes it or it lands in the bay.</p>
+<p>The best time or score of each game is kept in <code>XMAS.CFG</code> and shown when that game starts.</p>
 <h3>3.3 Screen saver</h3>
 <p>S, or the scene left alone (a whole title song, or 5 minutes), or <code>XMAS /S</code>, turns on the screen saver. It plays the games
 itself, one at a time with a short quiet look at the town between: the car race, aiming fireworks (at the team, the plane and
@@ -540,7 +576,7 @@ sh build.sh --no-assets  # compile only
   FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
   The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
 </div></aside>
-<script src="template.js?v=2026-12-24.2335.bc39a44"></script>
-<script src="main.js?v=2026-12-24.2335.bc39a44"></script>
+<script src="template.js?v=2026-12-25.0018.1265ca0"></script>
+<script src="main.js?v=2026-12-25.0018.1265ca0"></script>
 </body>
 </html>

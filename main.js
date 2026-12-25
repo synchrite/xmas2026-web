@@ -33,7 +33,7 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});    // keep it fresh
 
   /* ---- load everything before the tap, so the tap starts at once ---- */
-  const KEEP = /^(graphics|printer|lasttune)=/;
+  const KEEP = /^(graphics|printer|lasttune|best)=/;      // and the five games' best scores
   const FILES = ["XMAS.DAT", "PC.DAT", "GIFT.DAT", "GIFT2.DAT", "CHIME.MOD", "DISKTV.DTV", "CATDISK.DGA", "FONTS.BIN", "XMAS.CFG", "SBTALKER.EXE", "XMASCAP.DRV"];
   let wasmModule = null, data = {}, loadErr = null, ver = "?v=0";
   const loading = (async () => {
@@ -394,7 +394,7 @@
   const K = (l, c, x) => ({ l, c, x: x || "" });
   const TITLE = [K("ENTER<small>go in</small>", "Enter", "go"), K("F<small>fire</small>", "KeyF"), K("G<small>aim</small>", "KeyG"), K("R<small>rescue</small>", "KeyR"),
     K("K<small>Katmai</small>", "KeyK"), K("D<small>car race</small>", "KeyD"), K("B<small>boat race</small>", "KeyB"), K("M<small>music</small>", "KeyM"), K("S<small>saver</small>", "KeyS"),
-    K("O<small>keys</small>", "KeyO"), K("C<small>tree</small>", "KeyC"), K("A<small>aurora</small>", "KeyA"), K("X<small>no fireworks</small>", "KeyX"), K("T<small>text</small>", "KeyT")];
+    K("O<small>keys</small>", "KeyO"), K("C<small>tree</small>", "KeyC"), K("A<small>aurora</small>", "KeyA"), K("X<small>no fireworks</small>", "KeyX"), K("N<small>snow</small>", "KeyN"), K("T<small>text</small>", "KeyT")];
   function layoutFor(ui) {
     if (ui & 0x100) {
       if (ui & 128) ui &= ~(2 | 4 | 8 | 16 | 32 | 0x400);     // the saver plays the games itself: the title's own keys stay, and any of them ends it
@@ -476,6 +476,51 @@
     const up = () => { if (!b.classList.contains("held")) return; b.classList.remove("held"); keyUp(code); };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
   }
+  /* A real game controller (Gamepad API, standard layout), as on the DOS page: the cross and the left stick are the
+     arrows, the right stick moves the pointer, the right trigger (or pressing the right stick) clicks, and the buttons
+     are the keys the games use: A Space, B Z, X E, Y F, LB R, RB D, LT B, Back Esc, Start Enter, left stick in K.
+     Looked at once a frame, and only while one is plugged in. */
+  (function gamePad() {
+    const BTN = { 0: "Space", 1: "KeyZ", 2: "KeyE", 3: "KeyF", 4: "KeyR", 5: "KeyD", 6: "KeyB", 8: "Escape", 9: "Enter", 10: "KeyK",
+                  12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight" };
+    let run = 0, last = 0, down = new Set(), clicked = false, fx = 400, fy = 300;
+    function set(want) {
+      for (const c of [...down]) if (!want.has(c)) { down.delete(c); keyUp(c); tplKey(c, false); }
+      for (const c of want) if (!down.has(c)) { down.add(c); keyDown(c, keyChar(c)); tplKey(c, true); }
+    }
+    function look(t) {
+      const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((q) => q && q.connected && q.buttons.length > 9);
+      if (!p) { run = 0; set(new Set()); return; }
+      run = requestAnimationFrame(look);
+      if (!sp || document.hidden || !document.hasFocus()) { set(new Set()); last = t; return; }
+      const k = new Set(), ax = p.axes, dt = Math.min(50, t - last); last = t;
+      p.buttons.forEach((b, i) => { if (BTN[i] && (b.pressed || b.value > .5)) k.add(BTN[i]); });
+      if (ax[0] > .45) k.add("ArrowRight"); if (ax[0] < -.45) k.add("ArrowLeft");
+      if (ax[1] > .45) k.add("ArrowDown"); if (ax[1] < -.45) k.add("ArrowUp");
+      set(k);
+      const push = (v) => Math.abs(v || 0) < .18 ? 0 : v * Math.abs(v) * dt * .7;      // gentle near the middle, across in about a second
+      const dx = push(ax[2]), dy = push(ax[3]);
+      if (dx || dy) {
+        const mx = sh("mx"), my = sh("my");
+        if ((fx | 0) !== mx) fx = mx; if ((fy | 0) !== my) fy = my;                     // the mouse or a finger moved it since
+        fx = Math.max(0, Math.min(799, fx + dx)); fy = Math.max(0, Math.min(599, fy + dy));
+        shSet("mx", fx | 0); shSet("my", fy | 0);
+      }
+      const c = !!((p.buttons[7] && p.buttons[7].value > .4) || (p.buttons[11] && p.buttons[11].pressed));
+      if (c !== clicked) {
+        clicked = c;
+        held = c ? held | 1 : held & ~1; shSet("buttons", held);
+        Atomics.add(i32, sp / 4 + (c ? S.press0 : S.rel0), 1);
+      }
+      if (k.size || dx || dy || c) wake();
+      if (audio && audio.state !== "running") audio.resume().catch(() => {});
+    }
+    const start = () => { if (!run) run = requestAnimationFrame(look); };
+    addEventListener("gamepadconnected", start);
+    if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) start();
+    addEventListener("blur", () => set(new Set()));
+  })();
+
   /* the thumb stick: eight ways, slide to change direction, the arrow keys held while it points */
   (function stick() {
     const pad = $("dpad"), knob = $("knob"), held = new Set(), ar = { ArrowUp: ".u", ArrowDown: ".d", ArrowLeft: ".l", ArrowRight: ".r" };
