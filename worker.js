@@ -198,6 +198,7 @@ function args() { return argList; }
 /* ------------------------------------------------------------------ the program's own calls ---- */
 const env = {
   js_now: () => performance.now(),
+  js_date: () => { const d = new Date(); return (d.getMonth() + 1) * 100 + d.getDate(); },
   js_sleep(ms) {
     if (ms <= 0) return;
     // the page bumps "wake" on input, so a key or a tap is seen at once
