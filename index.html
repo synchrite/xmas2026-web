@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://synchrite.github.io/xmas2026-web/">
 <meta property="og:image" content="https://synchrite.github.io/xmas2026-web/preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=2026-12-25.0245.45d6044">
+<link rel="stylesheet" href="style.css?v=2026-12-27.0131.859c202">
 </head>
 <body>
 <div id="app">
@@ -42,7 +42,7 @@
   <div id="tpl" hidden><svg id="tplkbd" role="img" aria-label="Keyboard template: the commands printed over the keys"></svg></div>
   <button id="mbook" type="button" aria-label="Operator's manual" aria-controls="manual" aria-expanded="false"><span class="ring" aria-hidden="true"></span><small>Operator's manual</small><b>XMAS 2026</b><i>for the Dandy PC</i></button>
   <button id="printside" type="button" hidden>&#128438; Print the letter</button>
-  <p id="disks"><b>Floppy images</b> <a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG">Disk 1: the program</a> &middot; <a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG">Disk 2: FreeDOS boot disk and extra tunes</a></p>
+  <p id="disks"><b>Floppy images</b> <a href="https://synchrite.github.io/xmas2026/XMAS2026.IMG">Disk 1: the program</a> &middot; <a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG">Disk 2: FreeDOS boot disk, extra tunes and the game KATMAI</a></p>
   <textarea id="typein" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="typing" placeholder="type here: it goes to the Dandy PC" rows="1"></textarea>
 </div>
 <aside id="manual" aria-label="Operator's manual" tabindex="-1"><div class="mhead"><b>Operator's manual</b><span class="build">web build <span id="build"></span></span><button id="mclose" type="button" aria-label="Close the manual">&#10005;</button></div>
@@ -91,7 +91,7 @@
 </tr>
 <tr>
 <td>Media</td>
-<td>One 1.44 MB floppy disk; disk 2 (optional) is a boot disk with extra tunes</td>
+<td>One 1.44 MB floppy disk; disk 2 (optional) is a boot disk with extra tunes and the game KATMAI</td>
 </tr>
 <tr>
 <td>Video</td>
@@ -185,6 +185,46 @@
 </tbody>
 </table>
 <p><code>XMAS.SCR</code> on the disk runs the program as a Windows 95/98 screen saver.</p>
+<h3>2.4 KATMAI, the game on disk 2</h3>
+<p>Disk 2 also holds <em>KATMAI: NINE LIVES TO MIDNIGHT</em>, a game of its own: a cartridge for the 8-bit console (<code>KATMAI.NES</code>, made with
+Wings Editor) and a player for it (<code>KATMAI.EXE</code>). Old Caw the raven has broken the star of the Space Needle; Katmai flies over a map
+of the town on an owl's back, picks one of seven numbered places and fetches the five pieces. For one or two players: the second
+player's START brings a grey cat in beside Katmai in any place (not on the map).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Press K when the boot disk asks for disk 1, or type <code>KATMAI</code> at the DOS prompt with disk 2 in the drive</td>
+</tr>
+<tr>
+<td>Keys</td>
+<td>Arrows move; X or Alt jumps (A); Z or Ctrl swipes, held it runs (B); Enter is START; Tab is SELECT; Esc leaves</td>
+</tr>
+<tr>
+<td>Second player</td>
+<td>W A S D move; G jumps; F swipes and runs; T is START (joins). Player 1 can use the right-hand Alt and Ctrl</td>
+</tr>
+<tr>
+<td>Switches</td>
+<td><code>/Q</code> no sound, <code>/13</code> the plain 320x200 picture if the monitor does not take 256x240</td>
+</tr>
+<tr>
+<td>Needs</td>
+<td>VGA; a Pentium for full speed; a Sound Blaster (the <code>BLASTER</code> variable) for sound</td>
+</tr>
+<tr>
+<td>Saved game</td>
+<td><code>KATMAI.SAV</code> on the disk, written when leaving and on the map</td>
+</tr>
+</tbody>
+</table>
+<p>It is not in the web version and not on disk 1. Tested in DOSBox-X only.</p>
 <h2>3. The opening scene</h2>
 <p>The waterfront plays on its own with music, Santa's sleigh, boats, traffic, an aurora,
 stars and fireworks from the Space Needle.</p>
@@ -567,7 +607,7 @@ Loaded items stay in memory until the program exits.</p>
 </tr>
 <tr>
 <td><a href="https://synchrite.github.io/xmas2026/DANDYADD.IMG">Second disk</a></td>
-<td>FreeDOS boot disk, extra tunes and content</td>
+<td>FreeDOS boot disk, extra tunes and content, the game KATMAI</td>
 </tr>
 </tbody>
 </table>
@@ -584,7 +624,7 @@ sh build.sh --no-assets  # compile only
   FM sound by <a href="https://github.com/nukeykt/Nuked-OPL3">Nuked OPL3</a> (<a href="LICENSE-nuked-opl3.txt">LGPL 2.1</a>).
   The original DOS version runs in DOSBox at <a href="https://synchrite.github.io/xmas2026/">synchrite.github.io/xmas2026</a>.</p>
 </div></aside>
-<script src="template.js?v=2026-12-25.0245.45d6044"></script>
-<script src="main.js?v=2026-12-25.0245.45d6044"></script>
+<script src="template.js?v=2026-12-27.0131.859c202"></script>
+<script src="main.js?v=2026-12-27.0131.859c202"></script>
 </body>
 </html>
