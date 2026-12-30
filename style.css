@@ -79,7 +79,8 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 /* ---- the keyboard template under the picture (computers; drawn by template.js) ---- */
 #tpl { position: absolute; }
 #tplkbd { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 4px rgba(0,0,0,.45)); }
-#tplkbd g.dn { transform: translateY(1.3px); filter: brightness(.72); } #tplkbd g.dn .cap { transform: translateY(.8px); }
+#tplkbd g.dn { filter: brightness(.8); } #tplkbd g.dn .cap { transform: translateY(1.3px); }
+#tplkbd .lamp { fill: #3c4a34; stroke: #2a2a22; stroke-width: .3; } #tplkbd .lamp.on { fill: #6dff5a; }
 #tplkbd .tab { cursor: pointer; } #tplkbd .tab:focus { outline: none; } #tplkbd .tab:focus-visible rect { stroke: #ffcf6a; stroke-width: 1.2; }
 #tplkbd text { pointer-events: none; }
 

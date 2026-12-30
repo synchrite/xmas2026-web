@@ -2,106 +2,128 @@
    do not edit here.  main.js calls xmasTemplate.draw() and .turn(set); .set is the card in use. */
 "use strict";
 (function () {
-  const R = "#b3261e", G = "#1f6a2c", B = "#1d3f8a", V = "#6a2a7a";
-  const TPL = {
-    scene: { name: "OPENING SCENE & GAMES", col: R, keys: {
-      Enter: [["GO", R], ["INSIDE", R]], KeyF: [["FIRE-", R], ["WORKS", R]], KeyX: [["FW OFF", R], ["ROLL", G]],
-      KeyM: [["NEXT", R], ["SONG", R]], KeyC: [["TREE", R]], KeyA: [["AURORA", R]], KeyT: [["TEXT", R]],
-      KeyO: [["ALL", R], ["KEYS", R]], KeyS: [["SAVER", R]], KeyW: [["WASD", G], ["FLY", G]],
-      KeyD: [["CAR", G], ["RACE", G]], KeyG: [["AIM", G]], KeyR: [["SAUCER", G]],
-      KeyB: [["BOAT", G], ["RACE", G]], KeyK: [["KATMAI", G]], KeyE: [["BACK /", G], ["FRONT", G]], Tab: [["BEHIND /", G], ["IN FRONT", G]],
-      KeyZ: [["MORTAR", G]],
-      Space: [["FIRE \u00b7 TURBO \u00b7 COOKIES \u00b7 START A BOAT", G]],
-      ArrowUp: [["FLY", G], ["LANE", G]], ArrowLeft: [["SLOW", G]], ArrowRight: [["GO", G]], ArrowDown: [["LANE", G]] },
+  const R = "#b3261e", G = "#1f6a2c", B = "#1d3f8a", V = "#6a2a7a", ARROWS = "ArrowUp ArrowDown ArrowLeft ArrowRight";
+  const TPL = {        /* what the card calls the key, what it does, its colour, the keys to mark */
+    scene: { name: "OPENING SCENE & GAMES", col: R, keys: [
+      ["ENTER", "Go inside", R, "Enter"], ["F", "Fireworks", R, "KeyF"], ["X", "Fireworks off", R, "KeyX"], ["M", "Next song", R, "KeyM"],
+      ["C", "Tree", R, "KeyC"], ["A", "Aurora", R, "KeyA"], ["N", "Snow", R, "KeyN"], ["T", "Text", R, "KeyT"],
+      ["S", "Screen saver", R, "KeyS"], ["O", "All the keys", R, "KeyO"],
+      ["G", "Aim fireworks", G, "KeyG"], ["R", "Saucer rescue", G, "KeyR"], ["D", "Car race", G, "KeyD"], ["B", "Boat race", G, "KeyB"],
+      ["K", "Play as Katmai", G, "KeyK"], ["\u25c4\u25b2\u25bc\u25ba", "Fly, steer (or WASD)", G, ARROWS + " KeyW"], ["SPACE", "Fire, turbo, cookies", G, "Space"],
+      ["E", "Behind / in front", G, "KeyE"], ["Z", "Mortar, roll", G, "KeyZ"]],
       foot: [["CLICK SANTA'S PRESENTS \u2003 ", R], ["MOUSE: AIM, BEAM \u00b7 RIGHT CLICK: MORTAR \u00b7 SAME KEY AGAIN QUITS A GAME", G]] },
-    room: { name: "LIVING ROOM", col: B, keys: {
-      KeyC: [["DANDY", B], ["PC", B]], KeyD: [["TAPE DECK", B]], KeyT: [["TAPE", B], ["RACK", B]],
-      Escape: [["MENU /", B], ["CLOSE", B]], F10: [["MENU", B]],
-      ArrowUp: [["GAME", B]], ArrowLeft: [["GAME", B]], ArrowRight: [["GAME", B]], ArrowDown: [["GAME", B]],
-      KeyZ: [["GAME", B]], KeyX: [["GAME", B]], Enter: [["GAME", B], ["PAUSE", B]] },
+    room: { name: "LIVING ROOM", col: B, keys: [
+      ["C", "Dandy PC", B, "KeyC"], ["D", "Tape deck", B, "KeyD"], ["T", "Tape rack", B, "KeyT"], ["ESC", "Menu, close", B, "Escape"], ["F10", "Menu", B, "F10"],
+      ["\u25c4\u25b2\u25bc\u25ba", "TV game: move", B, ARROWS], ["Z  X", "TV game: buttons", B, "KeyZ KeyX"], ["ENTER", "TV game: pause", B, "Enter"]],
       foot: [["CLICK ANYTHING \u00b7 OPEN THE WINDOW FOR VISITORS \u00b7 CLICK THE TAPE ONE LEAVES \u00b7 FEED THE CAT", B]] },
-    pc: { name: "DANDY PC", col: V, keys: {
-      Digit1: [["POEMS", V]], Digit2: [["STORIES", V]], Digit3: [["PAINT", V]], Digit4: [["SING", V]], Digit5: [["LETTER", V]],
-      Digit6: [["ZAK", V]], KeyI: [["IMPORT", V]], KeyM: [["MANUAL", V]], KeyS: [["VOICE", V], ["ON/OFF", V]],
-      F2: [["PRINT", V]], F3: [["MAIL", V]], F4: [["SANTA /", V], ["ANYONE", V]], Escape: [["CLOSE", V]],
-      BracketLeft: [["BRUSH", V]], BracketRight: [["BRUSH", V]] },
+    pc: { name: "DANDY PC", col: V, keys: [
+      ["1", "Poems", V, "Digit1"], ["2", "Stories", V, "Digit2"], ["3", "Paint", V, "Digit3"], ["4", "Sing", V, "Digit4"], ["5", "Letter", V, "Digit5"], ["6", "Zak", V, "Digit6"],
+      ["I", "Import", V, "KeyI"], ["M", "Manual", V, "KeyM"], ["S", "Voice on / off", V, "KeyS"],
+      ["F2", "Print", V, "F2"], ["F3", "Mail", V, "F3"], ["F4", "Santa / anyone", V, "F4"], ["[  ]", "Brush size", V, "BracketLeft BracketRight"], ["ESC", "Close", V, "Escape"]],
       foot: [["CLICK THE KEYS ON ITS SCREEN TOO \u00b7 PRINT A LETTER WITH THE BUTTON UNDER THE PAGE", V]] } };
-  let tplSet = "scene", tplFs = 0;
-  const capName = (c) => ({ Enter: "\u21b5", Escape: "Esc", Tab: "Tab", Space: "", ControlLeft: "Ctrl", BracketLeft: "[", BracketRight: "]",
-    ArrowUp: "\u25b2", ArrowDown: "\u25bc", ArrowLeft: "\u25c4", ArrowRight: "\u25ba" })[c] ?? c.replace(/^(Key|Digit)/, "");
+  let tplSet = "scene", tplPx = 0;
   function keyboard() {
-    const svg = document.getElementById("tplkbd"), U = 10, set = TPL[tplSet], keys = [], cuts = [], labs = [], items = [];
+    const svg = document.getElementById("tplkbd"), U = 10, set = TPL[tplSet], out = [], mark = {};
     const px = (svg.parentNode.clientWidth || 800) / 248;              /* screen pixels to one unit of the drawing */
-    const fs = Math.min(4.4, Math.max(2.9, 10.5 / px)), band = fs * 2.15 + 1, top = fs * 2.2 + 5;
-    tplFs = fs;
-    const rowY = (r) => top + band + r * (U + band) + (r > 0 ? 2 : 0);
+    const fs = Math.min(5, Math.max(3, 11 / px)), line = fs * 1.42;    /* the card's words stay about 11 px high */
+    tplPx = px;
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const font = 'font-family="\'Arial Narrow\', \'Roboto Condensed\', \'Helvetica Neue\', Arial, sans-serif" font-weight="bold"';
-    const key = (x, r, w, rows, grey, code) => {
-      const X = x * U + .6, Y = rowY(r) + .6, W = w * U - 1.2, H = rows === 2 ? 2 * U + band - 1.2 : U - 1.2, lab = set.keys[code];
-      cuts.push('<rect x="' + (X - 1) + '" y="' + (Y - 1) + '" width="' + (W + 2) + '" height="' + (H + 2) + '" rx="1.8" fill="#5b5244"/>');
-      keys.push('<g data-c="' + (code || "") + '"><rect x="' + X + '" y="' + Y + '" width="' + W + '" height="' + H + '" rx="1.4" fill="' + (grey ? "#8d836c" : "#9d937b") + '"/>' +
-        '<rect class="cap" x="' + (X + 1) + '" y="' + (Y + .5) + '" width="' + (W - 2) + '" height="' + (H - 2.6) + '" rx="1.2" fill="' + (grey ? "#b3a98e" : "#e2dac2") + '"/>' +
-        (lab ? '<text class="cap" x="' + (X + 2.2) + '" y="' + (Y + 4.6) + '" font-family="Arial, sans-serif" font-size="3.6" fill="#3d362b">' + capName(code) + '</text>' : "") + '</g>');
-      if (lab) items.push({ x: X + W / 2, w: W, y: Y, lab });
-    };
-    const row = (x, r, ws, codes, grey) => ws.forEach((w, i) => { key(x, r, Math.abs(w), 1, grey || w < 0, codes[i]); x += Math.abs(w); });
-    const ones = (n) => Array(n).fill(1), C = (t) => t.split(" "), L = (t) => t.split("").map((c) => /\d/.test(c) ? "Digit" + c : "Key" + c);
-    key(0, 0, 1, 1, 1, "Escape");
-    [2, 6.5, 11].forEach((x, g) => row(x, 0, ones(4), [1, 2, 3, 4].map((n) => "F" + (n + g * 4)), 1));
-    row(0, 1, ones(13).concat(-2), ["Backquote"].concat(L("1234567890"), C("Minus Equal Backspace")));
-    row(0, 2, [-1.5].concat(ones(12), -1.5), ["Tab"].concat(L("QWERTYUIOP"), C("BracketLeft BracketRight Backslash")));
-    row(0, 3, [-1.75].concat(ones(11), -2.25), ["CapsLock"].concat(L("ASDFGHJKL"), C("Semicolon Quote Enter")));
-    row(0, 4, [-2.25].concat(ones(10), -2.75), ["ShiftLeft"].concat(L("ZXCVBNM"), C("Comma Period Slash ShiftRight")));
-    row(0, 5, [-1.5, -1, -1.5, 7, -1.5, -1, -1.5], C("ControlLeft MetaLeft AltLeft Space AltRight MetaRight ControlRight"));
-    row(15.5, 0, ones(3), C("PrintScreen ScrollLock Pause"), 1);
-    row(15.5, 1, ones(3), C("Insert Home PageUp"), 1); row(15.5, 2, ones(3), C("Delete End PageDown"), 1);
-    key(16.5, 4, 1, 1, 1, "ArrowUp"); row(15.5, 5, ones(3), C("ArrowLeft ArrowDown ArrowRight"), 1);
-    row(19, 1, ones(4), C("NumLock NumpadDivide NumpadMultiply NumpadSubtract"), 1);
-    row(19, 2, ones(3), C("Numpad7 Numpad8 Numpad9")); key(22, 2, 1, 2, 1, "NumpadAdd");
-    row(19, 3, ones(3), C("Numpad4 Numpad5 Numpad6")); row(19, 4, ones(3), C("Numpad1 Numpad2 Numpad3"));
-    key(22, 4, 1, 2, 1, "NumpadEnter"); row(19, 5, [2, 1], C("Numpad0 NumpadDecimal"));
-    /* the words over the keys: a two-line label takes both lines; a one-line label takes whichever line leaves it more
-       room beside the labels already set to its left in that row, and may then spread over the next key, as the
-       printed templates staggered their words where keys were crowded */
-    items.sort((a, b) => a.y - b.y || a.x - b.x);
-    const placed = [];
-    items.forEach((it) => {
-      const row = placed.filter((p) => Math.abs(p.y - it.y) < 1), room = (ln) => {
-        let l = -1e9; row.forEach((p) => { if (p.lines.includes(ln)) l = Math.max(l, p.x + p.half); });
-        return it.x - l;
-      };
-      it.lines = it.lab.length > 1 ? [0, 1] : [room(1) >= room(0) - .5 ? 1 : 0];
-      it.half = it.w / 2; placed.push(it);
-    });
-    placed.forEach((it) => {
-      const row = placed.filter((p) => p !== it && Math.abs(p.y - it.y) < 1);
-      let max = it.lab.length > 1 ? it.w - .6 : 2.1 * it.w;
-      it.lines.forEach((ln) => row.forEach((p) => { if (p.lines.includes(ln)) { const d = Math.abs(p.x - it.x); max = Math.min(max, p.lab.length > 1 ? 2 * (d - p.w / 2) - 1.2 : d - 1.2); } }));
-      it.lab.forEach(([t, c], i) => labs.push('<text data-w="' + Math.max(it.w - .6, max) + '" x="' + it.x + '" y="' + (it.y - 1.4 - (1 - it.lines[i]) * fs * 1.05) +
-        '" text-anchor="middle" font-size="' + fs + '" ' + font + ' fill="' + c + '">' + t + '</text>'));
-    });
-    const bot = rowY(5) + U, foot = bot + fs * 1.25 + 2.4, h = foot + 4;
-    /* the bands along the top: the title, then one tab for each card, the one in use filled in */
-    let tabs = "", tx = 230;
+    set.keys.forEach(([, , c, codes]) => codes.split(" ").forEach((k) => mark[k] = c));
+
+    /* the card: title and bands, the commands in columns, one line at the foot */
+    const top = fs * 2.1 + 2, cols = Math.max(2, Math.min(5, Math.floor(228 * px / 145))), rows = Math.ceil(set.keys.length / cols), cw = 228 / cols;
+    const tall = Math.max(...Object.values(TPL).map((t) => Math.ceil(t.keys.length / cols)));      /* every card as tall as the longest, so turning one moves nothing */
+    const T = top + tall * line + fs * 2.1;                             /* where the keyboard's back edge lies over the card */
+    let tabs = "", tx = 229;
     ["pc", "room", "scene"].forEach((k) => {
-      const t = TPL[k], w = t.name.length * fs * .5 + 5, on = k === tplSet;
+      const t = TPL[k], w = t.name.length * fs * .52 + 5, on = k === tplSet;
       tx -= w + 1.5;
-      tabs += '<g class="tab" role="button" tabindex="0" aria-pressed="' + on + '" data-set="' + k + '" aria-label="Keys for the ' + t.name.toLowerCase() + '">' +
-        '<rect x="' + tx + '" y="1" width="' + w + '" height="' + (top - 3) + '" rx="1.5" fill="' + (on ? t.col : "#f3ead0") + '" stroke="' + t.col + '" stroke-width=".6"/>' +
-        (k === "scene" ? '<rect x="' + (tx + w * .62) + '" y="' + (on ? 1 : top - 4.2) + '" width="' + (w * .38 - .3) + '" height="' + (on ? top - 3 : 1.2) + '" rx="1" fill="' + G + '"/>' : "") +
-        '<text data-w="' + (w - 3) + '" x="' + (tx + w / 2) + '" y="' + (top / 2 + fs * .35) + '" text-anchor="middle" font-size="' + fs + '" ' + font + ' fill="' + (on ? "#f8f1dc" : t.col) + '">' + t.name + '</text></g>';
+      tabs += '<g class="tab" role="button" tabindex="0" aria-pressed="' + on + '" data-set="' + k + '" aria-label="Keys for the ' + esc(t.name.toLowerCase()) + '">' +
+        '<rect x="' + tx + '" y="1" width="' + w + '" height="' + (top - 3) + '" rx="1.2" fill="' + (on ? t.col : "#f3ead0") + '" stroke="' + t.col + '" stroke-width=".5"/>' +
+        '<text data-w="' + (w - 3) + '" x="' + (tx + w / 2) + '" y="' + (top / 2 - .4 + fs * .35) + '" text-anchor="middle" font-size="' + fs + '" ' + font + ' fill="' + (on ? "#f8f1dc" : t.col) + '">' + esc(t.name) + '</text></g>';
     });
-    const footer = set.foot.map(([t, c]) => '<tspan fill="' + c + '">' + t + '</tspan>').join("");
-    svg.setAttribute("viewBox", "-9 -2 248 " + (h + 8));
-    svg.innerHTML =
-      '<rect x="-8" y="' + (top - 6) + '" width="246" height="' + (h - top + 12) + '" rx="6" fill="#beb398"/><rect x="-8" y="' + (top - 6) + '" width="246" height="' + (h - top + 9) + '" rx="6" fill="#d3c9ae"/>' +
-      '<rect x="-4" y="-1" width="238" height="' + (h + 1) + '" rx="2.5" fill="#f3ead0" stroke="#a99a74" stroke-width=".5"/>' +
-      '<text data-w="' + (tx - 2) + '" x="-1" y="' + (top / 2 + fs * .35) + '" font-size="' + fs + '" ' + font + ' fill="#3d362b" letter-spacing=".3">DANDY \u00b7 XMAS 2026 \u00b7 KEYBOARD TEMPLATE</text>' +
-      tabs + cuts.join("") + keys.join("") + labs.join("") +
-      '<text data-w="232" x="115" y="' + foot + '" text-anchor="middle" font-size="' + fs * .92 + '" ' + font + '>' + footer + '</text>';
-    /* too long for its key: squeezed, as a printer would set it in a condensed face */
+    out.push('<rect x="-4" y="-1" width="238" height="' + (T + 6) + '" rx="1.5" fill="#f3ead0" stroke="#a99a74" stroke-width=".4"/>',
+      '<text data-w="' + (tx - 4) + '" x="0" y="' + (top / 2 - .4 + fs * .35) + '" font-size="' + fs + '" ' + font + ' fill="#3d362b">DANDY PC \u00b7 XMAS 2026 \u00b7 KEYS</text>', tabs);
+    set.keys.forEach(([k, what, c], i) => {
+      const x = 1 + Math.floor(i / rows) * cw, y = top + (i % rows + (tall - rows) / 2) * line, kw = Math.max(fs * 1.5, k.length * fs * .66 + fs * .7);
+      out.push('<rect x="' + x + '" y="' + (y + .4) + '" width="' + kw + '" height="' + (line - 1) + '" rx=".9" fill="#fffaf0" stroke="' + c + '" stroke-width=".45"/>' +
+        '<text data-w="' + (kw - 1) + '" x="' + (x + kw / 2) + '" y="' + (y + line / 2 + fs * .3) + '" text-anchor="middle" font-size="' + fs * .88 + '" ' + font + ' fill="' + c + '">' + k + '</text>' +
+        '<text data-w="' + (cw - kw - 3.5) + '" x="' + (x + kw + 1.5) + '" y="' + (y + line / 2 + fs * .33) + '" font-size="' + fs + '" ' + font + ' fill="' + c + '">' + what + '</text>');
+    });
+    out.push('<text data-w="228" x="115" y="' + (T - fs * .75) + '" text-anchor="middle" font-size="' + fs * .86 + '" ' + font + '>' +
+      set.foot.map(([t, c]) => '<tspan fill="' + c + '">' + t + '</tspan>').join("") + '</text>');
+
+    /* the case: a deep pebble-coloured shell, its front lip in shade, the maker's oval badge and the lamps */
+    const F = T + 19, K = F + 15, H = K + 50 + 10, rowY = (r) => r ? K + (r - 1) * U : F;
+    out.push('<rect x="-8" y="' + T + '" width="246" height="' + (H - T + 4) + '" rx="5" fill="#8d8570"/>',
+      '<rect x="-8" y="' + T + '" width="246" height="' + (H - T + 1) + '" rx="5" fill="url(#kCase)"/>',
+      '<rect x="-7.2" y="' + (T + .7) + '" width="244.4" height="' + (H - T - 1) + '" rx="4.4" fill="none" stroke="#f4eeda" stroke-width=".6" opacity=".8"/>',
+      '<path d="M-6 ' + (F - 4.6) + 'H236" stroke="#a69d86" stroke-width=".5"/><path d="M-6 ' + (F - 4) + 'H236" stroke="#f1ebd8" stroke-width=".5"/>',
+      '<ellipse cx="13" cy="' + (T + 7.6) + '" rx="12.4" ry="4.3" fill="#b9b19b" stroke="#857d69" stroke-width=".4"/><ellipse cx="13" cy="' + (T + 7.6) + '" rx="11.5" ry="3.5" fill="#e9e3d0"/>',
+      '<text x="13" y="' + (T + 9.3) + '" text-anchor="middle" font-family="Rockwell, \'Courier New\', Georgia, serif" font-weight="bold" font-size="4.8" letter-spacing=".4" fill="#1d3f8a">DANDY</text>');
+    ["Num", "Caps", "Scroll"].forEach((n, i) => {
+      const x = 199 + i * 11;
+      out.push('<text x="' + x + '" y="' + (T + 4.6) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="2.3" fill="#4b4538">' + n + '<tspan x="' + x + '" dy="2.4">Lock</tspan></text>' +
+        '<rect class="lamp" data-l="' + n + 'Lock" x="' + (x - 1.7) + '" y="' + (T + 9) + '" width="3.4" height="1.7" rx=".5"/>');
+    });
+
+    /* the openings in the case, then the keys in them */
+    const well = (x, y, w, h) => out.push('<rect x="' + (x - .5) + '" y="' + (y - .5) + '" width="' + (w + 1) + '" height="' + (h + 1) + '" rx="1.4" fill="#f1ebd8"/><rect x="' + (x - .5) + '" y="' + (y - .7) + '" width="' + (w + 1) + '" height="' + (h + .8) + '" rx="1.4" fill="#4a453a"/>');
+    [0, 20, 65, 110].forEach((x) => well(x, F, x ? 40 : 10, 10)); well(152.5, F, 30, 10);
+    well(0, K, 150, 40); well(0, K + 40, 15, 10); well(25, K + 40, 100, 10); well(135, K + 40, 15, 10);
+    well(152.5, K, 30, 20); well(162.5, K + 30, 10, 11); well(152.5, K + 40, 30, 10); well(185, K, 40, 50);
+    const key = (x, r, w, rows, grey, code, legend) => {
+      const X = x * U + .25, Y = rowY(r) + .25, W = w * U - .5, h = rows * U - .5, step = code === "CapsLock", dw = (step ? 12.5 : w * U) - 3.1;
+      const tX = X + 1.3, tY = Y + .6, dh = h - 3.2, c = grey ? "g" : "w", L = legend === "bar" ? ["|", "\\"] : legend.split("|"), ink = "#2f2b24";
+      const word = (t, tx, ty, s) => '<text class="cap" x="' + tx + '" y="' + ty + '"' + (s < 2.2 ? ' data-w="' + (dw - 1.1) + '"' : "") + ' font-family="Helvetica, Arial, sans-serif" font-size="' + s + '" fill="' + ink + '">' + esc(t) + '</text>';
+      let t = "";
+      if (L.length === 2 && L[0].length === 1 && L[1].length === 1) t = word(L[0], tX + 1, tY + 2.9, 2.9) + word(L[1], tX + 1, tY + 5.9, 2.9);      /* a shifted sign over a plain one */
+      else if (L.length === 2 && /^[\d.]$/.test(L[0])) t = word(L[0], tX + 1, tY + 3.1, 3.1) + word(L[1], tX + .9, tY + 5.8, 2);                      /* the number pad: a figure over what it does without Num Lock */
+      else if (L[0].length === 1) t = word(L[0], tX + 1, tY + 3.6, 3.7);
+      else if (L[0]) t = L.map((s, i) => word(s, tX + .7, tY + 2.5 + i * 2.2, 2.05)).join("");
+      out.push('<g data-c="' + code + '"><rect x="' + X + '" y="' + Y + '" width="' + W + '" height="' + h + '" rx="1" fill="url(#' + c + 'Skirt)"/>' +
+        '<path d="M' + (X + .5) + ' ' + (Y + h - .6) + 'L' + tX + ' ' + (tY + dh) + 'H' + (X + W - 1.3) + 'L' + (X + W - .5) + ' ' + (Y + h - .6) + 'Z" fill="#fff" opacity=".17"/>' +
+        '<rect class="cap" x="' + tX + '" y="' + tY + '" width="' + dw + '" height="' + dh + '" rx="1.1" fill="url(#' + c + 'Top)" stroke="' + (grey ? "#dcd8cc" : "#fffdf5") + '" stroke-width=".25"/>' + t +
+        (mark[code] ? '<rect x="' + (X + W / 2 - Math.min(W / 2 - 1.6, 9)) + '" y="' + (Y + h - 1.95) + '" width="' + Math.min(W - 3.2, 18) + '" height="1.2" rx=".4" fill="' + mark[code] + '"/>' : "") + '</g>');
+    };
+    const row = (x, r, ks) => ks.forEach(([code, legend, w = 1, grey = 0, rows = 1]) => { key(x, r, w, rows, grey, code, legend); x += w; });
+    const letters = (t) => t.split("").map((c) => ["Key" + c, c]);
+    key(0, 0, 1, 1, 0, "Escape", "Esc");
+    [2, 6.5, 11].forEach((x, g) => row(x, 0, [1, 2, 3, 4].map((n) => ["F" + (n + g * 4), "F" + (n + g * 4), 1, g === 1])));
+    row(0, 1, [["Backquote", "~|`"]].concat("!1 @2 #3 $4 %5 ^6 &7 *8 (9 )0".split(" ").map((p) => ["Digit" + p[1], p[0] + "|" + p[1]]), [["Minus", "_|-"], ["Equal", "+|="], ["Backspace", "\u2190 Backspace", 2, 1]]));
+    row(0, 2, [["Tab", "Tab|\u2190 \u2192", 1.5, 1]].concat(letters("QWERTYUIOP"), [["BracketLeft", "{|["], ["BracketRight", "}|]"], ["Backslash", "bar", 1.5]]));
+    row(0, 3, [["CapsLock", "Caps Lock", 1.75, 1]].concat(letters("ASDFGHJKL"), [["Semicolon", ":|;"], ["Quote", "\"|'"], ["Enter", "\u21b5 Enter", 2.25, 1]]));
+    row(0, 4, [["ShiftLeft", "\u2191 Shift", 2.25, 1]].concat(letters("ZXCVBNM"), [["Comma", "<|,"], ["Period", ">|."], ["Slash", "?|/"], ["ShiftRight", "\u2191 Shift", 2.75, 1]]));
+    key(0, 5, 1.5, 1, 1, "ControlLeft", "Ctrl"); row(2.5, 5, [["AltLeft", "Alt", 1.5, 1], ["Space", "", 7], ["AltRight", "Alt", 1.5, 1]]); key(13.5, 5, 1.5, 1, 1, "ControlRight", "Ctrl");
+    row(15.25, 0, [["PrintScreen", "Print|Screen", 1, 1], ["ScrollLock", "Scroll|Lock", 1, 1], ["Pause", "Pause", 1, 1]]);
+    row(15.25, 1, [["Insert", "Insert", 1, 1], ["Home", "Home", 1, 1], ["PageUp", "Page|Up", 1, 1]]);
+    row(15.25, 2, [["Delete", "Delete", 1, 1], ["End", "End", 1, 1], ["PageDown", "Page|Down", 1, 1]]);
+    key(16.25, 4, 1, 1, 0, "ArrowUp", "\u2191"); row(15.25, 5, [["ArrowLeft", "\u2190"], ["ArrowDown", "\u2193"], ["ArrowRight", "\u2192"]]);
+    row(18.5, 1, [["NumLock", "Num|Lock", 1, 1], ["NumpadDivide", "/", 1, 1], ["NumpadMultiply", "*", 1, 1], ["NumpadSubtract", "-", 1, 1]]);
+    row(18.5, 2, [["Numpad7", "7|Home"], ["Numpad8", "8| \u2191"], ["Numpad9", "9|PgUp"], ["NumpadAdd", "+", 1, 1, 2]]);
+    row(18.5, 3, [["Numpad4", "4| \u2190"], ["Numpad5", "5"], ["Numpad6", "6| \u2192"]]);
+    row(18.5, 4, [["Numpad1", "1|End"], ["Numpad2", "2| \u2193"], ["Numpad3", "3|PgDn"], ["NumpadEnter", "Enter", 1, 1, 2]]);
+    row(18.5, 5, [["Numpad0", "0|Ins", 2], ["NumpadDecimal", ".|Del"]]);
+
+    const grad = (id, across, stops) => '<linearGradient id="' + id + '" x2="' + (across ? 1 : 0) + '" y2="' + (across ? 0 : 1) + '">' + stops.map(([o, c]) => '<stop offset="' + o + '" stop-color="' + c + '"/>').join("") + '</linearGradient>';
+    svg.setAttribute("viewBox", "-9 -2 248 " + (H + 8));
+    svg.innerHTML = '<defs>' + grad("kCase", 0, [[0, "#e6dfca"], [.16, "#d8d0b9"], [.9, "#cfc7af"], [1, "#b9b098"]]) +
+      grad("wSkirt", 0, [[0, "#d9d2be"], [1, "#a8a08a"]]) + grad("gSkirt", 0, [[0, "#a5a194"], [1, "#77736a"]]) +
+      grad("wTop", 1, [[0, "#e6e0cf"], [.5, "#f7f3e7"], [1, "#ebe5d5"]]) + grad("gTop", 1, [[0, "#b2aea1"], [.5, "#c6c2b6"], [1, "#b6b2a5"]]) + '</defs>' + out.join("");
+    /* too long for its place: squeezed, as a printer would set it in a condensed face */
     svg.querySelectorAll("text[data-w]").forEach((t) => { const w = +t.dataset.w; try { if (t.getComputedTextLength() > w) { t.setAttribute("textLength", w); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); } } catch (e) {} });
+    lockLamps();
   }
+  /* the lamps show the player's own locks, once a key has told us how they stand */
+  const locks = {};
+  function lockLamps(e) {
+    ["NumLock", "CapsLock", "ScrollLock"].forEach((l) => {
+      if (e && e.getModifierState) locks[l] = e.getModifierState(l);
+      const el = document.querySelector('#tplkbd .lamp[data-l="' + l + '"]'); if (el) el.classList.toggle("on", !!locks[l]);
+    });
+  }
+  addEventListener("keydown", lockLamps, true); addEventListener("keyup", lockLamps, true);
   function tplTurn(k) { if (k !== tplSet && TPL[k]) { tplSet = k; keyboard(); } }
-  window.xmasTemplate = { draw: keyboard, turn: tplTurn, get set() { return tplSet; }, get fs() { return tplFs; } };
+  window.xmasTemplate = { draw: keyboard, turn: tplTurn, get set() { return tplSet; } };
 })();
